@@ -1,0 +1,22 @@
+[Script Info]
+; Demo file for CueLingo
+Title: Cafe scene
+ScriptType: v4.00+
+WrapStyle: 0
+PlayResX: 1920
+PlayResY: 1080
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans KR,52,&H00FFFFFF,&H000000FF,&H00101010,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,60,60,54,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:03.20,Default,진아,0,0,0,,여기 앉아도 돼요?
+Dialogue: 0,0:00:03.30,0:00:05.60,Default,민호,0,0,0,,그쪽이 먼저 왔잖아요.
+Dialogue: 0,0:00:05.80,0:00:08.20,Default,진아,0,0,0,,커피 한 잔 할래요?
+Dialogue: 0,0:00:08.40,0:00:11.00,Default,민호,0,0,0,,오늘 날씨 진짜 좋네요.
+Dialogue: 0,0:00:11.20,0:00:14.40,Default,진아,0,0,0,,사실 어제부터 계속 생각했어요.
+Dialogue: 0,0:00:14.60,0:00:16.80,Default,민호,0,0,0,,뭘 생각했는데요?
+Dialogue: 0,0:00:17.00,0:00:19.20,Default,진아,0,0,0,,아무것도 아니에요. 그냥...
+Dialogue: 0,0:00:19.40,0:00:22.00,Default,민호,0,0,0,,말해 봐요. 들어줄게요.

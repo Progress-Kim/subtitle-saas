@@ -1,0 +1,16 @@
+# local scratch / tooling output
+.tmp/
+browser/
+downloads/
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# node (none today, kept out so a stray install never lands in the repo)
+node_modules/
+
+# screenshots and logs produced by tests/capture.py
+*.log
+.DS_Store

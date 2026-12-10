@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CueLingo — Timestamp-safe subtitle translation studio</title>
+<meta name="description" content="Translate SRT, VTT, ASS and SBV subtitles without breaking a single timestamp. Bilingual exports, time shifting, cue QC and 16 target languages — all in your browser.">
+<meta name="theme-color" content="#0a0e17">
+<meta property="og:title" content="CueLingo — AI subtitle translation studio">
+<meta property="og:description" content="Timestamp-safe AI subtitle translation, bilingual merge and format conversion in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://progress-kim.github.io/subtitle-saas/">
+<meta property="og:site_name" content="CueLingo">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://progress-kim.github.io/subtitle-saas/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b1020'/%3E%3Crect x='6' y='11' width='20' height='3' rx='1.5' fill='%237c9cff'/%3E%3Crect x='6' y='17' width='13' height='3' rx='1.5' fill='%232dd4bf'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CueLingo","applicationCategory":"MultimediaApplication","operatingSystem":"Web","description":"Timestamp-safe AI subtitle translation and bilingual subtitle export for SRT, VTT, ASS and SBV files.","offers":[{"@type":"Offer","price":"0","priceCurrency":"USD"},{"@type":"Offer","price":"9","priceCurrency":"USD"}],"featureList":["Subtitle translation","Bilingual subtitle merge","SRT VTT ASS conversion","Time shift","Subtitle QC"]}
+</script>
+<style>@@STYLES@@</style>
+</head>
+<body>
+<a class="skip-link" href="#studio" data-i18n="nav.studio">Studio</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="9" fill="url(#lg)"/><rect x="6" y="10" width="20" height="3.4" rx="1.7" fill="#fff" opacity=".95"/><rect x="6" y="17.5" width="13" height="3.4" rx="1.7" fill="#fff" opacity=".62"/><defs><linearGradient id="lg" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#7c9cff"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs></svg>
+    </span>
+    <span class="brand-text">
+      <strong>CueLingo</strong>
+      <em data-i18n="app.tagline">Timestamp-safe subtitle translation studio</em>
+    </span>
+  </div>
+
+  <nav class="topnav" aria-label="Primary">
+    <a href="#studio" data-i18n="nav.studio">Studio</a>
+    <button type="button" class="navlink" data-modal="pricing" data-i18n="nav.pricing">Pricing</button>
+  </nav>
+
+  <div class="top-actions">
+    <div class="menu-wrap" id="uiLangWrap">
+      <button type="button" class="pill" id="btnUiLang" aria-haspopup="true" aria-expanded="false" title="Language">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c2.5-2.2 4-5.4 4-9s-1.5-6.8-4-9m0 18c-2.5-2.2-4-5.4-4-9s1.5-6.8 4-9M3.5 9h17M3.5 15h17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span id="uiLangLabel">EN</span>
+      </button>
+      <div class="menu" id="uiLangMenu" role="menu" hidden></div>
+    </div>
+    <button type="button" class="icon-btn" id="btnTheme" title="Theme" aria-label="Theme">
+      <svg class="ico-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <svg class="ico-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" class="plan-badge" id="btnPlan" data-modal="pricing">
+      <span class="dot"></span><span id="planBadgeText">Free plan</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="pulse"></span><span data-i18n="hero.eyebrow">AI SUBTITLE STUDIO</span></p>
+      <h1>
+        <span data-i18n="hero.title1">Translate subtitles</span>
+        <span class="grad" data-i18n="hero.title2">without breaking a timestamp.</span>
+      </h1>
+      <p class="lede" data-i18n="hero.sub">Drop an SRT, VTT, ASS or SBV file, edit cues side by side, shift timing and export clean bilingual subtitles — right in your browser.</p>
+      <div class="hero-cta">
+        <a class="btn primary lg" href="#studio" data-i18n="hero.cta">Open the studio</a>
+        <button class="btn lg" id="btnHeroSample" data-i18n="hero.cta2">Try a demo file</button>
+      </div>
+      <ul class="chips">
+        <li data-i18n="hero.chip1">100% in your browser</li>
+        <li data-i18n="hero.chip2">16 target languages</li>
+        <li data-i18n="hero.chip3">SRT · VTT · ASS · SBV</li>
+      </ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-card art-a">
+        <div class="art-row"><span class="art-time">00:00:01,000</span><span class="art-bar"></span></div>
+        <div class="art-text">Reykjavík at six in the morning is completely silent.</div>
+        <div class="art-text tr">아침 여섯 시의 레이캬비크는 완전히 고요합니다.</div>
+      </div>
+      <div class="art-card art-b">
+        <div class="art-row"><span class="art-time">00:00:04,400</span><span class="art-bar"></span></div>
+        <div class="art-text">We drove south along the coast for three hours.</div>
+        <div class="art-text tr">우리는 해안을 따라 남쪽으로 세 시간을 달렸습니다.</div>
+      </div>
+      <div class="art-glow"></div>
+    </div>
+  </section>
+
+  <section class="studio" id="studio">
+    <div class="studio-head">
+      <div>
+        <h2 data-i18n="studio.title">Translation studio</h2>
+        <p data-i18n="studio.sub">Everything runs locally. Only the AI translation request leaves your browser.</p>
+      </div>
+      <div class="studio-head-actions">
+        <button class="btn ghost sm" id="btnNew" data-i18n="common.new">New</button>
+        <button class="btn ghost sm" id="btnShortcuts" data-i18n="common.shortcuts">Keyboard shortcuts</button>
+        <button class="btn ghost sm only-narrow" id="btnInspector" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+          <span data-i18n="ed.qc">QC</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="studio-grid">
+      <!-- ============ rail ============ -->
+      <aside class="panel rail" id="rail" data-panel="source">
+        <div class="panel-head">
+          <h3 data-i18n="src.title">Source subtitles</h3>
+          <span class="format-badge" id="railFormat">—</span>
+        </div>
+
+        <div class="rail-scroll">
+          <div class="dropzone" id="dropzone" tabindex="0" role="button">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <strong data-i18n="src.dropTitle">Drop your subtitle file</strong>
+            <span data-i18n="src.dropHint">SRT, VTT, ASS or SBV · up to 5 MB</span>
+            <button type="button" class="btn sm" id="btnBrowse" data-i18n="src.browse">Choose file</button>
+            <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa,.sbv,text/plain" hidden>
+          </div>
+
+          <button type="button" class="btn ghost wide" id="btnPaste">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="7" y="4" width="10" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 4h4v3h-4z" fill="currentColor"/></svg>
+            <span data-i18n="src.paste">Paste subtitle text</span>
+          </button>
+
+          <div class="file-meta" id="fileMeta">
+            <div class="fm-name"><span id="fileName">—</span></div>
+            <dl class="kv">
+              <div><dt data-i18n="src.format">Format</dt><dd id="statFormat">—</dd></div>
+              <div><dt data-i18n="src.cues">Cues</dt><dd id="statCues">0</dd></div>
+              <div><dt data-i18n="src.duration">Duration</dt><dd id="statDuration">00:00</dd></div>
+              <div><dt data-i18n="src.words">Words</dt><dd id="statWords">0</dd></div>
+            </dl>
+          </div>
+
+          <div class="samples">
+            <p class="label" data-i18n="src.samples">Demo files</p>
+            <button class="sample" type="button" data-sample="travel">
+              <span class="s-ico">🎬</span><span class="s-body"><strong data-i18n="src.sample1">Travel vlog · SRT</strong><em>12 cues · EN</em></span>
+            </button>
+            <button class="sample" type="button" data-sample="tutorial">
+              <span class="s-ico">💡</span><span class="s-body"><strong data-i18n="src.sample2">Product tutorial · VTT</strong><em>8 cues · EN</em></span>
+            </button>
+            <button class="sample" type="button" data-sample="drama">
+              <span class="s-ico">🎭</span><span class="s-body"><strong data-i18n="src.sample3">K-drama scene · ASS</strong><em>8 cues · KO</em></span>
+            </button>
+          </div>
+
+          <div class="rail-block">
+            <h3 data-i18n="opt.title">Translation</h3>
+            <label class="field">
+              <span data-i18n="opt.target">Target language</span>
+              <select id="targetLang" class="select"></select>
+            </label>
+            <div class="field">
+              <span data-i18n="opt.tone">Tone</span>
+              <div class="segmented" id="toneSeg" role="group">
+                <button type="button" data-tone="neutral" data-i18n="opt.toneNeutral">Neutral</button>
+                <button type="button" data-tone="formal" data-i18n="opt.toneFormal">Formal</button>
+                <button type="button" data-tone="casual" data-i18n="opt.toneCasual">Casual</button>
+              </div>
+            </div>
+            <div class="field">
+              <span data-i18n="opt.engine">Engine</span>
+              <div class="segmented" id="engineSeg" role="group">
+                <button type="button" data-engine="demo" data-i18n="opt.demo">Demo</button>
+                <button type="button" data-engine="api" data-i18n="opt.api">API key</button>
+              </div>
+            </div>
+            <p class="note" id="engineNote" data-i18n="opt.demoNote">Demo mode translates the bundled sample files in all 6 languages. Add your own OpenAI or Gemini key to translate any file.</p>
+            <button type="button" class="btn ghost wide sm" id="btnKey">
+              <span class="key-dot" id="keyDot"></span><span id="keyState" data-i18n="opt.keyNone">No key — demo mode</span>
+            </button>
+            <button type="button" class="btn ghost wide sm" id="btnGlossary">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7h7M8 11h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span data-i18n="opt.glossary">Glossary</span><span class="count" id="glossaryCount">0</span>
+            </button>
+            <div class="quota" id="quotaBox">
+              <div class="quota-bar"><i id="quotaFill"></i></div>
+              <span id="quotaText">0/20</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ============ editor ============ -->
+      <section class="panel editor" id="editor" data-panel="editor">
+        <div class="editor-top">
+          <div class="editor-toolbar">
+            <button type="button" class="btn primary" id="btnTranslate">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h8M8 4v2m0 0c0 4.5-3 7-5 8m2-4c1.4 2.4 3.6 3.6 6 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="m13 19 3.2-8 3.2 8M14.2 16.4h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="btnTranslateLabel" data-i18n="act.translateAll">Translate all</span>
+            </button>
+            <button type="button" class="btn danger hidden" id="btnStop" data-i18n="act.stop">Stop</button>
+            <span class="tb-sep"></span>
+            <button type="button" class="btn ghost" id="btnShift" data-modal="shift" data-i18n="act.shift">Time shift</button>
+            <button type="button" class="btn ghost" id="btnCleanup" data-modal="cleanup" data-i18n="act.cleanup">Cleanup</button>
+            <button type="button" class="btn" id="btnExport" data-modal="export" data-i18n="act.export">Export</button>
+          </div>
+          <div class="editor-search">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input type="search" id="searchCues" data-i18n-ph="ed.search" placeholder="Search cues">
+          </div>
+        </div>
+
+        <div class="editor-meta">
+          <span class="fmt-chip" id="fmtChip">—</span>
+          <span class="stats" id="statsLine">0 cues · 0 characters · 0 chars/sec</span>
+          <span class="sel-info hidden" id="selInfo"></span>
+          <button type="button" class="qc-pill good" id="qcPill">✓ <span id="qcPillText">0</span></button>
+        </div>
+
+        <div class="cue-head" id="cueHead">
+          <span class="c-check"><input type="checkbox" id="checkAll" aria-label="Select all"></span>
+          <span class="c-idx">#</span>
+          <span class="c-time" data-i18n="ed.time">Timecode</span>
+          <span class="c-src" data-i18n="ed.source">Source</span>
+          <span class="c-tr" data-i18n="ed.translation">Translation</span>
+          <span class="c-qc" data-i18n="ed.qc">QC</span>
+        </div>
+
+        <div class="cue-list" id="cueList" tabindex="-1"></div>
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-art" aria-hidden="true">
+            <span class="e-line w1"></span><span class="e-line w2"></span><span class="e-line w3"></span>
+          </div>
+          <strong data-i18n="ed.empty">No subtitles loaded yet</strong>
+          <p data-i18n="ed.emptyHint">Drop a file, paste text, or open a demo file to start.</p>
+        </div>
+
+        <div class="editor-foot">
+          <button type="button" class="link-btn" id="btnUndo" title="Ctrl/⌘ + Z">↺ <span data-i18n="shortcut.undo">Undo</span></button>
+          <button type="button" class="link-btn" id="btnAddCue">+ <span data-i18n="ed.add">Add cue</span></button>
+          <button type="button" class="link-btn danger" id="btnDelCue" data-i18n="ed.delete">Delete</button>
+          <span class="foot-spacer"></span>
+          <span class="foot-stat" id="footStat"></span>
+        </div>
+      </section>
+
+      <!-- ============ inspector ============ -->
+      <aside class="panel inspect" id="inspect" data-panel="inspect">
+        <div class="panel-head">
+          <h3 data-i18n="prev.title">Preview</h3>
+          <button type="button" class="icon-btn sm only-narrow" id="btnInspectClose" aria-label="Close">✕</button>
+        </div>
+        <div class="player">
+          <div class="player-screen">
+            <div class="ps-cue" id="psCue"><span class="ps-empty" data-i18n="prev.hint">Timeline preview of the exported subtitles.</span></div>
+          </div>
+          <div class="player-bar">
+            <button type="button" class="play-btn" id="btnPlay" aria-label="Play">
+              <svg class="i-play" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/></svg>
+              <svg class="i-pause" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" hidden><rect x="7" y="5" width="3.6" height="14" rx="1" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1" fill="currentColor"/></svg>
+            </button>
+            <span class="player-time" id="playerTime">00:00.000</span>
+            <input type="range" id="playerSeek" min="0" max="1000" value="0" aria-label="Seek">
+          </div>
+        </div>
+
+        <div class="qc-panel">
+          <div class="panel-head tight">
+            <h3 data-i18n="qc.title">Quality checks</h3>
+            <span class="qc-count" id="qcCount">0</span>
+          </div>
+          <p class="hint" data-i18n="qc.hint">Line length, reading speed and overlaps are checked as you type.</p>
+          <ul class="qc-list" id="qcList"></ul>
+        </div>
+
+        <div class="plan-card" id="planCard">
+          <div class="pc-head">
+            <span class="pc-badge" id="pcBadge">Free plan</span>
+            <span class="pc-price" id="pcPrice">$0</span>
+          </div>
+          <p class="pc-desc" id="pcDesc">Format conversion, time shift, cleanup and a 20-cue AI preview.</p>
+          <div class="pc-quota"><i id="pcQuotaFill"></i></div>
+          <button type="button" class="btn primary wide sm" id="pcCta" data-modal="pricing">Upgrade</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <section class="how">
+    <div class="how-inner">
+      <h2 data-i18n="how.title">From file to bilingual subtitles in three steps</h2>
+      <ol class="how-grid">
+        <li><span class="how-n">01</span><strong data-i18n="how.1t">Drop your file</strong><p data-i18n="how.1d">SRT, VTT, ASS or SBV. Parsed in your browser with tags and timing preserved.</p></li>
+        <li><span class="how-n">02</span><strong data-i18n="how.2t">Translate and review</strong><p data-i18n="how.2d">Cues side by side, glossary lock and live QC for line length and reading speed.</p></li>
+        <li><span class="how-n">03</span><strong data-i18n="how.3t">Export clean</strong><p data-i18n="how.3d">Single-language or bilingual SRT, VTT and ASS — or one file per language in a ZIP.</p></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <span>CueLingo</span>
+  <span class="foot-note" data-i18n="footer.note">CueLingo MVP · runs entirely in your browser · no upload, no account</span>
+</footer>
+
+<!-- mobile tab bar -->
+<nav class="mobile-tabs" aria-label="Studio sections">
+  <button type="button" class="mtab active" data-tab="source"><span>📄</span><em data-i18n="tab.source">Source</em></button>
+  <button type="button" class="mtab" data-tab="editor"><span>✎</span><em data-i18n="tab.cues">Cues</em></button>
+  <button type="button" class="mtab" data-tab="inspect"><span>✓</span><em data-i18n="tab.qc">QC</em></button>
+</nav>
+
+<div class="modal-root" id="modalRoot" aria-live="polite"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="sr-only" id="srStatus" aria-live="polite"></div>
+
+<script>@@CORE@@</script>
+<script>@@I18N@@</script>
+<script>@@UI@@</script>
+</body>
+</html>
