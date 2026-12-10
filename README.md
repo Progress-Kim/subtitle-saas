@@ -128,7 +128,7 @@ subtitle-saas/
     ├── run_auth.py         # runs them against a Firebase compat stand-in
     ├── firebase_mock.js    # initializeApp / auth / firestore call shapes
     ├── check_rules.py      # evaluates firestore.rules offline for real requests
-    ├── test_ui.py          # 139 headless-Chromium checks, desktop + mobile
+    ├── test_ui.py          # 141 headless-Chromium checks, desktop + mobile
     ├── capture.py          # the 21 documentation screenshots
     ├── fbmock.py           # serves the stand-in SDK to Chromium
     ├── check_static.py     # 61 static/SEO/i18n/a11y/CSP/bundle checks
@@ -270,7 +270,7 @@ python3 tests/run_core.py      # engine: 147 assertions (+ ZIP read by Python)
 python3 tests/run_auth.py      # accounts: 154 assertions (Firebase stand-in, no network)
 python3 tests/check_rules.py   # firestore.rules: 26 security checks, offline
 python3 tests/check_static.py  # 61 bundle / SEO / i18n / a11y / CSP checks
-python3 tests/test_ui.py       # 139 Chromium checks (+ screenshots without --no-shots)
+python3 tests/test_ui.py       # 141 Chromium checks (+ screenshots without --no-shots)
 ```
 
 The browser suite covers landing, sample loading, demo translation, per-language

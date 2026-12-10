@@ -698,6 +698,20 @@ def main():
         translate_and_wait(pageC)
         ok('auth.unconfigured-still-works',
            pageC.evaluate("CueLingo.state.doc.cues.filter(c => c.translations && c.translations.ko).length") == 12)
+
+        # the account panel speaks the UI language (7 languages, no raw keys)
+        pageC.evaluate("localStorage.removeItem('cuelingo.v1')")
+        pageC.reload(wait_until='networkidle')
+        pageC.wait_for_timeout(300)
+        pageC.click('#btnUiLang')
+        pageC.wait_for_timeout(150)
+        pageC.click('[data-lang="ko"]')
+        pageC.wait_for_timeout(300)
+        pageC.click('#btnAuth')
+        pageC.wait_for_timeout(500)
+        modal_ko = pageC.inner_text('.modal')
+        ok('auth.i18n-korean-modal', '계정' in modal_ko and 'auth.' not in modal_ko, modal_ko[:120])
+        ok('auth.i18n-korean-button', pageC.inner_text('#btnGoogle') == 'Google로 계속하기', pageC.inner_text('#btnGoogle'))
         pageC.close(); ctxC.close()
         pageA.close(); ctxA.close()
 
