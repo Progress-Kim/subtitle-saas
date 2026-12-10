@@ -78,14 +78,16 @@ npx wrangler deploy
 
 ## 4. 프런트엔드 연결
 
-`src/ui.js` 맨 위의 `readProxyUrl()`이 `window.__CUELINGO_PROXY_URL__`을 읽습니다.
-배포가 끝나면 `index.html`의 `@@UI@@` 앞(또는 `<head>`)에 한 줄을 넣고 `python3 build.py`로 다시 빌드합니다.
+이 저장소의 배포본은 Worker 주소가 이미 들어 있습니다 — `src/ui.js` 맨 위
+`DEFAULT_PROXY_URL = 'https://subtitle-saas.min080704.workers.dev'`.
+다른 Worker로 바꾸려면 `index.html`의 `@@UI@@` 앞(또는 `<head>`)에 한 줄을 넣고 `python3 build.py`로 다시 빌드합니다.
 
 ```html
 <script>window.__CUELINGO_PROXY_URL__ = 'https://cuelingo-ai-proxy.<account>.workers.dev';</script>
 ```
 
-이 값이 비어 있으면 **Cloud AI 버튼은 숨겨지고** Demo / API key 엔진은 지금과 똑같이 동작합니다.
+`window.__CUELINGO_PROXY_URL__`이 있으면 그 값이 우선이고, 빈 문자열(`''`)이면
+**Cloud AI 버튼은 숨겨지고** Demo / API key 엔진은 지금과 똑같이 동작합니다.
 값이 있으면 엔진 선택에 **Cloud AI**가 나타나고, 로그인한 사용자만 쓸 수 있습니다.
 
 - `PROXY_URL`이 `https://*.workers.dev`가 아닌 커스텀 도메인이면

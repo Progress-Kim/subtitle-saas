@@ -106,8 +106,11 @@ small store-method ZIP writer (no dependencies).
 3. **Cloud AI (server)**: `worker/` is a zero-dependency Cloudflare Worker that
    holds the provider key, verifies the Firebase ID token, enforces the plan's
    monthly cues / credits in Firestore and only then calls Gemini or OpenAI.
-   `PROXY_URL` empty (the default) hides this engine entirely, so Demo + BYOK are
-   unchanged. Deploy guide: [`worker/README.md`](worker/README.md).
+   The deployed Worker URL is built in (`DEFAULT_PROXY_URL` in `src/ui.js`,
+   `https://subtitle-saas.min080704.workers.dev`), so the Cloud AI button ships
+   with the site; Demo + BYOK are unchanged. A host page or a test can override
+   it with `window.__CUELINGO_PROXY_URL__` (empty string hides the engine).
+   Deploy guide: [`worker/README.md`](worker/README.md).
 
 ## 4. Architecture
 
@@ -318,8 +321,9 @@ rotation with a one-hour cache, service-account JWT → OAuth token, the free /
 credits / Pro quota maths with month rollover and expiry, Firestore optimistic
 locking with retry, partial-translation refunds, upstream failures, Gemini and
 OpenAI request shapes and tolerant JSON parsing, plus 400/401/402/413/429 paths.
-The browser suite adds the Cloud AI engine end to end (mocked Worker): the button
-hides without `PROXY_URL`, sign-in is required, the request carries
+The browser suite adds the Cloud AI engine end to end (mocked Worker): the
+built-in Worker URL fills `PROXY_URL` (an empty `window.__CUELINGO_PROXY_URL__`
+hides the button), sign-in is required, the request carries
 `Authorization: Bearer <idToken>` and `{cues, targetLang, tone, glossary}`, the
 billing badge updates from the response, and 401/402/429 open the account modal,
 the pricing modal and a rate-limit toast.

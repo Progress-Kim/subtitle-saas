@@ -17,6 +17,8 @@ results = []
 
 # The public GitHub Pages URL this build is deployed to.
 SITE_URL = 'https://progress-kim.github.io/subtitle-saas/'
+# The deployed Cloudflare Worker that powers the Cloud AI engine.
+WORKER_URL = 'https://subtitle-saas.min080704.workers.dev'
 
 
 def check(name, cond, detail=''):
@@ -44,7 +46,7 @@ def main():
     # The Firebase hosts are only ever fetched when FIREBASE_CONFIG.apiKey is
     # filled in; with an empty config the page still makes zero requests.
     allowed = (
-        'https://api.openai.com', 'https://generativelanguage.googleapis.com', SITE_URL,
+        'https://api.openai.com', 'https://generativelanguage.googleapis.com', SITE_URL, WORKER_URL,
         'https://*.workers.dev', 'https://www.gstatic.com', 'https://apis.google.com', 'https://identitytoolkit.googleapis.com',
         'https://securetoken.googleapis.com', 'https://www.googleapis.com', 'https://firestore.googleapis.com',
         'https://*.googleapis.com', 'https://*.firebaseio.com', 'https://*.firebaseapp.com'
@@ -122,6 +124,8 @@ def main():
     # ---- Cloud AI proxy hook --------------------------------------------
     check('proxy.engine-button', 'data-engine="proxy"' in template and 'data-i18n="opt.cloud"' in template)
     check('proxy.url-hook', '__CUELINGO_PROXY_URL__' in ui)
+    check('proxy.default-url', "DEFAULT_PROXY_URL = '%s'" % WORKER_URL in ui, WORKER_URL)
+    check('proxy.deployed-url', WORKER_URL in html, 'bundle carries the deployed Worker URL')
     check('proxy.csp-worker-host', 'https://*.workers.dev' in html.split('Content-Security-Policy')[1][:1200])
     check('proxy.worker-source', os.path.exists(os.path.join(ROOT, 'worker', 'src', 'index.js')))
     check('proxy.wrangler', os.path.exists(os.path.join(ROOT, 'worker', 'wrangler.toml')))

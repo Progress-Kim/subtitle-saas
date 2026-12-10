@@ -722,6 +722,7 @@ def main():
         proxy_calls = []
         proxy_mode = {'v': 'ok'}
         PROXY = 'https://cuelingo-proxy.example.workers.dev'
+        LIVE_PROXY = 'https://subtitle-saas.min080704.workers.dev'
 
         def handle_proxy(route):
             body = json.loads(route.request.post_data)
@@ -835,6 +836,7 @@ def main():
 
         # no PROXY_URL → the Cloud AI button stays hidden, Demo/API key untouched
         ctxQ, pageQ = new_page(browser)
+        pageQ.add_init_script("window.__CUELINGO_PROXY_URL__ = ''")
         pageQ.goto(BASE, wait_until='networkidle')
         pageQ.wait_for_timeout(200)
         ok('cloud.hidden-without-url', not pageQ.is_visible('#engineSeg [data-engine="proxy"]'))
@@ -847,6 +849,24 @@ def main():
             "CueLingo.state.doc.cues.filter(c => c.translations && c.translations.ko).length") == 12)
         ok('cloud.demo-engine', pageQ.evaluate('CueLingo.state.engine') == 'demo')
         pageQ.close(); ctxQ.close()
+
+        # no override at all → the deployed Worker URL is the built-in default
+        ctxR, pageR = new_page(browser)
+        pageR.goto(BASE, wait_until='networkidle')
+        pageR.wait_for_timeout(200)
+        ok('cloud.default-url', pageR.evaluate('CueLingo.proxyUrl()') == LIVE_PROXY,
+           pageR.evaluate('CueLingo.proxyUrl()'))
+        ok('cloud.default-button-visible', pageR.is_visible('#engineSeg [data-engine="proxy"]'))
+        ok('cloud.default-engine-count', pageR.locator('#engineSeg button:visible').count() == 3,
+           pageR.locator('#engineSeg button:visible').count())
+        pageR.click('#engineSeg [data-engine="proxy"]')
+        pageR.wait_for_timeout(300)
+        ok('cloud.default-signin-required',
+           pageR.locator('.modal').count() == 1 and 'Sign in' in pageR.inner_text('.modal'),
+           pageR.inner_text('#toasts'))
+        pageR.keyboard.press('Escape')
+        pageR.wait_for_timeout(150)
+        pageR.close(); ctxR.close()
 
         browser.close()
     srv.shutdown()

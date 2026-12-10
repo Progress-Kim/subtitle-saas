@@ -14,16 +14,19 @@
   var FREE_LIMIT = 20;
   var MAX_BYTES = 5 * 1024 * 1024;
 
-  /* Cloud AI proxy (worker/ in this repo). Empty until the Worker is deployed:
-     the "Cloud AI" engine stays hidden and Demo + API key behave exactly as
-     before. A host page or a test can set window.__CUELINGO_PROXY_URL__ first. */
+  /* Cloud AI proxy (worker/ in this repo), deployed at the URL below. A host
+     page or a test can set window.__CUELINGO_PROXY_URL__ before this script
+     runs to point somewhere else, or to '' to hide the Cloud AI engine. */
+  var DEFAULT_PROXY_URL = 'https://subtitle-saas.min080704.workers.dev';
   var PROXY_URL = readProxyUrl();
   var PROXY_CHUNK = 60;
 
   function readProxyUrl() {
-    var v = '';
-    try { v = window.__CUELINGO_PROXY_URL__ || ''; } catch (e) { v = ''; }
-    return String(v).replace(/\/+$/, '');
+    var v = DEFAULT_PROXY_URL;
+    try {
+      if (window.__CUELINGO_PROXY_URL__ !== undefined) v = window.__CUELINGO_PROXY_URL__;
+    } catch (e) { v = DEFAULT_PROXY_URL; }
+    return String(v == null ? '' : v).trim().replace(/\/+$/, '');
   }
 
   function engineOf(v) {
