@@ -12,6 +12,8 @@ import threading
 
 from playwright.sync_api import sync_playwright
 
+from fbmock import SDK_BODY, CLOUD_DOC, BILLING_DOC, SEED_JS
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = '/workspace/downloads/subtitle-saas'
 PORT = 8807
@@ -177,6 +179,47 @@ def main():
         page.evaluate("window.scrollTo(0, document.querySelector('#studio').offsetTop + 40)")
         page.wait_for_timeout(250)
         shot(page, '16-mobile-source-390.png')
+        page.close()
+        ctx.close()
+
+        # ---------- accounts: sign-in modal, signed-in header, account menu ----------
+        ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, color_scheme='dark', locale='en-US')
+        page = ctx.new_page()
+        page.route('https://www.gstatic.com/firebasejs/**', lambda route: route.fulfill(
+            status=200, content_type='application/javascript', body=SDK_BODY))
+        page.goto(BASE, wait_until='networkidle')
+        page.click('#btnAuth')
+        page.wait_for_timeout(900)
+        shot(page, '17-auth-modal-1280.png')
+
+        page.evaluate(SEED_JS, [CLOUD_DOC, BILLING_DOC])
+        page.click('#btnGoogle')
+        page.wait_for_timeout(1000)
+        page.evaluate('window.scrollTo(0, 0)')
+        page.wait_for_timeout(250)
+        shot(page, '18-auth-signed-in-1280.png')
+
+        page.click('#btnAuth')
+        page.wait_for_timeout(300)
+        shot(page, '19-auth-menu-1280.png')
+        page.close()
+        ctx.close()
+
+        # ---------- accounts on mobile ----------
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, color_scheme='dark', locale='en-US')
+        page = ctx.new_page()
+        page.route('https://www.gstatic.com/firebasejs/**', lambda route: route.fulfill(
+            status=200, content_type='application/javascript', body=SDK_BODY))
+        page.goto(BASE, wait_until='networkidle')
+        page.click('#btnAuth')
+        page.wait_for_timeout(900)
+        page.evaluate(SEED_JS, [CLOUD_DOC, BILLING_DOC])
+        shot(page, '20-auth-mobile-390.png')
+        page.click('#btnGoogle')
+        page.wait_for_timeout(1000)
+        page.evaluate('window.scrollTo(0, 0)')
+        page.wait_for_timeout(250)
+        shot(page, '21-auth-signed-in-mobile-390.png')
         page.close()
         ctx.close()
 

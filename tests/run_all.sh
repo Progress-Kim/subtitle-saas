@@ -11,6 +11,10 @@ echo "== build =="
 python3 build.py --check || fail=1
 echo "== engine =="
 python3 tests/run_core.py || fail=1
+echo "== auth =="
+python3 tests/run_auth.py || fail=1
+echo "== rules =="
+python3 tests/check_rules.py || fail=1
 echo "== static =="
 python3 tests/check_static.py || fail=1
 echo "== browser =="

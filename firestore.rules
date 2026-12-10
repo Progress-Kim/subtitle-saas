@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// CueLingo · Firestore 보안 규칙
+// ---------------------------------------------------------------------------
+//   users/{uid}/app/state      작업 공간(용어집·세션·언어·테마) — 본인만 읽고 쓰기
+//   users/{uid}/billing/status 플랜·크레딧 — 본인은 읽기만, 쓰기는 서버(Admin SDK ·
+//                              Cloudflare Worker)만 가능. 브라우저에서 Pro 를
+//                              스스로 켜거나 크레딧을 늘릴 수 없다.
+//   그 밖의 모든 경로는 막는다.
+//
+// 배포: Firebase 콘솔 → Firestore → 규칙 탭에 이 파일 내용을 붙여 넣고 게시.
+// ---------------------------------------------------------------------------
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 본인 계정 문서 (프로필 정도만 두는 자리) — 읽기 전용
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    // 동기화되는 작업 공간 — 본인만 읽고 쓴다
+    match /users/{userId}/app/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // 플랜·크레딧 — 클라이언트는 읽기만 (결제/프로비저닝은 서버가 쓴다)
+    match /users/{userId}/billing/{docId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    // 기본 거부
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

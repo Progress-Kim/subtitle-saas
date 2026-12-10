@@ -16,6 +16,7 @@ import os
 import socketserver
 import sys
 import threading
+import time
 import zipfile
 
 from playwright.sync_api import sync_playwright
@@ -25,6 +26,8 @@ SHOTS = '/workspace/downloads/subtitle-saas'
 PORT = 8801
 BASE = 'http://127.0.0.1:%d/index.html' % PORT
 TAKE_SHOTS = '--no-shots' not in sys.argv
+
+from fbmock import SDK_BODY, CLOUD_DOC, BILLING_DOC, SEED_JS
 
 results = []
 console_errors = []
@@ -71,10 +74,24 @@ def shot(page, name, full=False):
 
 def translate_and_wait(page, timeout=6000):
     page.click('#btnTranslate')
-    page.wait_for_function("document.querySelectorAll('.cell.tr textarea').length > 0 && "
-                           "[...document.querySelectorAll('.cell.tr textarea')].some(t=>t.value.trim().length>0)",
-                           timeout=timeout)
+    ok('translate.wait', wait_until(page, "() => document.querySelectorAll('.cell.tr textarea').length > 0 && "
+                                    "[...document.querySelectorAll('.cell.tr textarea')].some(t => t.value.trim().length > 0)", timeout),
+       'translation did not land')
     page.wait_for_timeout(260)
+
+
+def wait_until(page, expr, timeout=6000, interval=100):
+    """Poll with page.evaluate (CDP, not in-page eval): the shipped CSP forbids
+    unsafe-eval, so Playwright's wait_for_function cannot compile its predicate."""
+    deadline = time.time() + timeout / 1000.0
+    while time.time() < deadline:
+        try:
+            if page.evaluate(expr):
+                return True
+        except Exception:
+            pass
+        page.wait_for_timeout(interval)
+    return False
 
 
 def main():
@@ -307,7 +324,7 @@ def main():
         page2.click('#engineSeg [data-engine="api"]')
         page2.wait_for_timeout(200)
         page2.click('#btnTranslate')
-        page2.wait_for_function("CueLingo.state.doc.cues[0].translations && Object.keys(CueLingo.state.doc.cues[0].translations).length", timeout=5000)
+        ok('api.wait', wait_until(page2, "CueLingo.state.doc.cues[0].translations && Object.keys(CueLingo.state.doc.cues[0].translations).length", 5000))
         page2.wait_for_timeout(300)
         ok('api.openai-auth', captured.get('auth') == 'Bearer sk-test-1234567890')
         ok('api.openai-model', captured.get('body', {}).get('model') == 'gpt-4o-mini')
@@ -351,7 +368,7 @@ def main():
         page3.click('#engineSeg [data-engine="api"]')
         page3.wait_for_timeout(150)
         page3.click('#btnTranslate')
-        page3.wait_for_function("CueLingo.state.doc.cues[0].translations && Object.keys(CueLingo.state.doc.cues[0].translations).length", timeout=5000)
+        ok('gemini.wait', wait_until(page3, "CueLingo.state.doc.cues[0].translations && Object.keys(CueLingo.state.doc.cues[0].translations).length", 5000))
         ok('gemini.url-model', 'gemini-2.5-flash:generateContent' in gcapt.get('url', ''), gcapt.get('url'))
         ok('gemini.key-param', 'key=AIza-test' in gcapt.get('url', ''))
         ok('gemini.json-mime', gcapt['body']['generationConfig']['responseMimeType'] == 'application/json')
@@ -554,6 +571,135 @@ def main():
         page6.wait_for_timeout(250)
         shot(page6, '13-studio-3col-1512.png')
         page6.close(); ctx6.close()
+
+        # ------------------------------------------------------------------
+        # 16. Accounts: sign-in modal, Google sign-in, merge, sync, sign-out
+        #     (Firebase SDK + Firestore replaced by tests/firebase_mock.js)
+        # ------------------------------------------------------------------
+        ctxA, pageA = new_page(browser)
+        pageA.route('https://www.gstatic.com/firebasejs/**', lambda route: route.fulfill(
+            status=200, content_type='application/javascript', body=SDK_BODY))
+        pageA.goto(BASE, wait_until='networkidle')
+        pageA.wait_for_timeout(250)
+        ok('auth.guest-zero-requests', pageA.evaluate('CueLingo.auth.state().sdk') == 'idle',
+           pageA.evaluate('CueLingo.auth.state().sdk'))
+        pageA.click('#btnAuth')
+        pageA.wait_for_timeout(700)
+        ok('auth.modal-open', pageA.locator('.modal').count() == 1)
+        ok('auth.sdk-ready', pageA.evaluate('CueLingo.auth.state().sdk') == 'ready',
+           pageA.evaluate('CueLingo.auth.state().sdk'))
+        ok('auth.google-enabled', pageA.is_enabled('#btnGoogle'))
+        ok('auth.email-enabled-when-ready', pageA.is_enabled('#authEmail'))
+        shot(pageA, '17-auth-modal-1280.png')
+
+        # cloud data from "another device" + a server-set Pro plan
+        pageA.evaluate(SEED_JS, [CLOUD_DOC, BILLING_DOC])
+        pageA.click('#btnGoogle')
+        pageA.wait_for_timeout(900)
+        ok('auth.header-signed-in', pageA.evaluate('CueLingo.auth.state().status') == 'signed-in')
+        ok('auth.header-label', pageA.inner_text('#authBtnLabel').strip() in ('김승빈', 'seungbin@example.com'),
+           pageA.inner_text('#authBtnLabel'))
+        ok('auth.modal-closed', pageA.locator('.modal').count() == 0)
+        ok('auth.sync-synced', pageA.evaluate('CueLingo.auth.state().sync') == 'synced',
+           pageA.evaluate('CueLingo.auth.state().sync'))
+        ok('auth.cloud-session-merged', pageA.evaluate('CueLingo.state.doc && CueLingo.state.doc.cues.length') == 2,
+           pageA.evaluate('CueLingo.state.doc && CueLingo.state.doc.cues.length'))
+        ok('auth.cloud-file-name', pageA.evaluate('CueLingo.state.fileName') == 'phone.srt')
+        ok('auth.glossary-merged', pageA.evaluate('CueLingo.state.glossary.length') == 1)
+        ok('auth.billing-pro', pageA.inner_text('#planBadgeText') == 'Pro plan', pageA.inner_text('#planBadgeText'))
+        ok('auth.billing-gates-pro', pageA.evaluate('CueLingo.isPro()') is True)
+        ok('auth.write-path', pageA.evaluate(
+            "__fb.calls.filter(c => c.fn === 'set').map(c => c.path)") == ['users/u1/app/state'],
+           pageA.evaluate("__fb.calls.filter(c => c.fn === 'set').map(c => c.path)"))
+        ok('auth.billing-read-only', pageA.evaluate(
+            "__fb.calls.filter(c => c.fn === 'set' && c.path.indexOf('billing') >= 0).length") == 0)
+        ok('auth.payload-no-plan', pageA.evaluate(
+            "JSON.stringify(__fb.docs['users/u1/app/state']).indexOf('\"plan\"')") == -1)
+        ok('auth.session-persisted-cloud', pageA.evaluate(
+            "__fb.docs['users/u1/app/state'].session.fileName") == 'phone.srt')
+        pageA.evaluate("window.scrollTo(0,0)")
+        pageA.wait_for_timeout(150)
+        shot(pageA, '18-auth-signed-in-1280.png')
+
+        pageA.click('#btnAuth')
+        pageA.wait_for_timeout(250)
+        ok('auth.menu-open', pageA.locator('#authMenu').is_visible())
+        ok('auth.menu-credits', pageA.inner_text('#authMenuCredits') == '1200', pageA.inner_text('#authMenuCredits'))
+        ok('auth.menu-plan', pageA.inner_text('#authMenuPlan') == 'Pro plan', pageA.inner_text('#authMenuPlan'))
+        shot(pageA, '19-auth-menu-1280.png')
+        pageA.click('#authSyncNow')
+        pageA.wait_for_timeout(400)
+        ok('auth.manual-sync', pageA.evaluate('CueLingo.auth.state().sync') == 'synced')
+        pageA.click('#btnAuth')
+        pageA.wait_for_timeout(200)
+        pageA.click('#authSignOut')
+        pageA.wait_for_timeout(500)
+        ok('auth.signed-out', pageA.evaluate('CueLingo.auth.state().status') == 'guest')
+        ok('auth.label-back', pageA.inner_text('#authBtnLabel') == 'Sign in', pageA.inner_text('#authBtnLabel'))
+        ok('auth.plan-back-to-free', pageA.inner_text('#planBadgeText') == 'Free plan', pageA.inner_text('#planBadgeText'))
+        ok('auth.keeps-local-work', pageA.evaluate('CueLingo.state.doc && CueLingo.state.doc.cues.length') == 2)
+
+        # email form validation + mode switch (still mocked)
+        pageA.click('#btnAuth')
+        pageA.wait_for_timeout(400)
+        pageA.fill('#authEmail', 'nope')
+        pageA.fill('#authPassword', 'secret1')
+        pageA.click('#btnEmailAuth')
+        pageA.wait_for_timeout(300)
+        ok('auth.email-validation', pageA.locator('#authError').is_visible() and
+           'incomplete' in pageA.inner_text('#authError'), pageA.inner_text('#authError'))
+        pageA.click('#btnAuthMode')
+        pageA.wait_for_timeout(250)
+        ok('auth.mode-signup', pageA.inner_text('#btnEmailAuth') == 'Create account',
+           pageA.inner_text('#btnEmailAuth'))
+        pageA.keyboard.press('Escape')
+        pageA.wait_for_timeout(200)
+        ok('auth.modal-escape', pageA.locator('.modal').count() == 0)
+
+        # second "device": same account, cloud copy lands in the editor
+        cloud_doc = pageA.evaluate("JSON.parse(JSON.stringify(__fb.docs['users/u1/app/state']))")
+        ctxB, pageB = new_page(browser, 390, 844)
+        pageB.route('https://www.gstatic.com/firebasejs/**', lambda route: route.fulfill(
+            status=200, content_type='application/javascript', body=SDK_BODY))
+        pageB.goto(BASE, wait_until='networkidle')
+        pageB.click('#btnAuth')
+        pageB.wait_for_timeout(700)
+        # the stand-in SDK exists only after the account panel loaded it
+        pageB.evaluate("doc => { __fb.docs['users/u1/app/state'] = doc; }", cloud_doc)
+        box = pageB.locator('.modal').bounding_box()
+        ok('auth.mobile-modal-fits', box and box['x'] >= 0 and box['x'] + box['width'] <= 390, box)
+        ok('auth.mobile-no-hscroll', pageB.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'),
+           pageB.evaluate('document.documentElement.scrollWidth'))
+        shot(pageB, '20-auth-mobile-390.png')
+        pageB.click('#btnGoogle')
+        pageB.wait_for_timeout(900)
+        ok('auth.second-device-status', pageB.evaluate('CueLingo.auth.state().status') == 'signed-in')
+        ok('auth.second-device-session', pageB.evaluate('CueLingo.state.doc.cues.length') == 2,
+           pageB.evaluate('CueLingo.state.doc && CueLingo.state.doc.cues.length'))
+        ok('auth.second-device-translation', pageB.evaluate("CueLingo.state.doc.cues[0].translations.ko") == '폰에서')
+        ok('auth.second-device-avatar-only', pageB.evaluate(
+            "getComputedStyle(document.querySelector('#authBtnLabel')).display") == 'none',
+           pageB.evaluate("getComputedStyle(document.querySelector('#authBtnLabel')).display"))
+        shot(pageB, '21-auth-signed-in-mobile-390.png')
+        pageB.close(); ctxB.close()
+
+        # unconfigured mode still explains itself and never breaks a tool
+        ctxC, pageC = new_page(browser)
+        pageC.goto(BASE, wait_until='networkidle')
+        pageC.evaluate("CueLingo.auth.setConfig({apiKey: '', authDomain: '', projectId: '', storageBucket: '', messagingSenderId: '', appId: ''})")
+        pageC.click('#btnAuth')
+        pageC.wait_for_timeout(400)
+        ok('auth.unconfigured-notice', pageC.locator('#authNotice').is_visible())
+        ok('auth.unconfigured-google-off', not pageC.is_enabled('#btnGoogle'))
+        pageC.keyboard.press('Escape')
+        pageC.wait_for_timeout(150)
+        pageC.click('.sample[data-sample="travel"]')
+        pageC.wait_for_timeout(400)
+        translate_and_wait(pageC)
+        ok('auth.unconfigured-still-works',
+           pageC.evaluate("CueLingo.state.doc.cues.filter(c => c.translations && c.translations.ko).length") == 12)
+        pageC.close(); ctxC.close()
+        pageA.close(); ctxA.close()
 
         browser.close()
     srv.shutdown()

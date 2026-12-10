@@ -29,6 +29,7 @@ def main():
     i18n = open(os.path.join(ROOT, 'src', 'i18n.js'), encoding='utf-8').read()
     ui = open(os.path.join(ROOT, 'src', 'ui.js'), encoding='utf-8').read()
     core = open(os.path.join(ROOT, 'src', 'core.js'), encoding='utf-8').read()
+    auth = open(os.path.join(ROOT, 'src', 'auth.js'), encoding='utf-8').read()
 
     # ---- build freshness -------------------------------------------------
     check('build.up-to-date', build.build() == html, 'run python3 build.py')
@@ -40,10 +41,20 @@ def main():
     removed = [u for u in re.findall(r'https?://[^\s"\'<>]+', html)
                if not u.startswith(('https://schema.org', 'http://www.w3.org/2000/svg', 'https://www.w3.org/1999'))]
     # SITE_URL is a self-reference (canonical / og:url), not a fetched asset.
-    allowed = ('https://api.openai.com', 'https://generativelanguage.googleapis.com', SITE_URL)
+    # The Firebase hosts are only ever fetched when FIREBASE_CONFIG.apiKey is
+    # filled in; with an empty config the page still makes zero requests.
+    allowed = (
+        'https://api.openai.com', 'https://generativelanguage.googleapis.com', SITE_URL,
+        'https://www.gstatic.com', 'https://apis.google.com', 'https://identitytoolkit.googleapis.com',
+        'https://securetoken.googleapis.com', 'https://www.googleapis.com', 'https://firestore.googleapis.com',
+        'https://*.googleapis.com', 'https://*.firebaseio.com', 'https://*.firebaseapp.com'
+    )
     bad = [u for u in removed if not u.startswith(allowed)]
     check('bundle.no-external-assets', not bad, bad[:5])
     check('bundle.size', len(html.encode()) < 400 * 1024, '%d KB' % (len(html.encode()) // 1024))
+    check('bundle.csp', 'http-equiv="Content-Security-Policy"' in html)
+    check('bundle.csp-allows-sdk', 'script-src' in html and 'https://www.gstatic.com' in html.split('Content-Security-Policy')[1][:900])
+    check('bundle.lazy-sdk', 'www.gstatic.com/firebasejs/' in html and '<script src=' not in html)
 
     # ---- document metadata ----------------------------------------------
     check('meta.charset', '<meta charset="utf-8">' in html)
@@ -100,7 +111,7 @@ def main():
     check('i18n.no-empty-lang', all(len(row) == 7 for row in data.values()))
 
     # ---- code hygiene ----------------------------------------------------
-    for name, body in (('core.js', core), ('ui.js', ui), ('i18n.js', i18n)):
+    for name, body in (('core.js', core), ('ui.js', ui), ('i18n.js', i18n), ('auth.js', auth)):
         check('code.no-todo.%s' % name, 'TODO' not in body and 'FIXME' not in body)
     check('code.core-no-dom', 'document.querySelector' not in core and 'window.addEventListener' not in core)
     check('code.ui-no-unsafe-innerhtml-vars', 'innerHTML =' in ui or 'innerHTML=' in ui)
@@ -111,6 +122,31 @@ def main():
     # ---- README ----------------------------------------------------------
     readme = os.path.join(ROOT, 'README.md')
     check('docs.readme', os.path.exists(readme) and os.path.getsize(readme) > 2000)
+
+    # ---- accounts & cloud sync -------------------------------------------
+    check('auth.config-block', 'var FIREBASE_CONFIG = {' in auth)
+    check('auth.config-project', "projectId: 'subtitle-saas-a91e8'" in auth)
+    check('auth.config-apikey', re.search(r"apiKey: 'AIza[\w-]{20,}',", auth) is not None, 'real web app key shipped')
+    check('auth.config-no-analytics', 'firebase-analytics' not in html and 'getAnalytics' not in html)
+    check('auth.sdk-lazy', "var SDK_FILES = ['firebase-app-compat.js'" in auth and 'scriptLoader(url)' in auth)
+    check('auth.boot-lazy', 'if (lsGet(HINT_KEY))' in auth, 'SDK only auto-loads for a returning account')
+    check('auth.state-path', "CLOUD_STATE_DOC = 'state'" in auth and "CLOUD_BILLING_DOC = 'status'" in auth)
+    check('auth.no-plan-in-payload', 'plan' not in re.search(r'function buildPayload\(state\) \{(.*?)\n  \}', auth, re.S).group(1))
+    auth_keys = [k for k in data if k.startswith('auth.')]
+    check('auth.i18n-keys', len(auth_keys) >= 45, len(auth_keys))
+    used_auth = {k for k in used_html | used_js if k.startswith('auth.')}
+    check('auth.i18n-used-exist', used_auth <= set(data), sorted(used_auth - set(data))[:6])
+
+    rules_path = os.path.join(ROOT, 'firestore.rules')
+    rules = open(rules_path, encoding='utf-8').read() if os.path.exists(rules_path) else ''
+    check('rules.exists', os.path.exists(rules_path))
+    check('rules.version-2', "rules_version = '2';" in rules)
+    check('rules.app-own-uid',
+          re.search(r'match /users/\{userId\}/app/\{docId\} \{\s*allow read, write: if request\.auth != null && request\.auth\.uid == userId;', rules) is not None)
+    check('rules.billing-read-only',
+          re.search(r'match /users/\{userId\}/billing/\{docId\} \{(?:(?!\}).)*allow write: if false;', rules, re.S) is not None)
+    check('rules.default-deny',
+          re.search(r'match /\{document=\*\*\} \{\s*allow read, write: if false;', rules) is not None)
 
     # ---- crawlability (GitHub Pages) -------------------------------------
     robots_path = os.path.join(ROOT, 'robots.txt')

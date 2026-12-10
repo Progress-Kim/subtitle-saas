@@ -2,6 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.openai.com https://generativelanguage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com https://*.googleapis.com https://*.firebaseio.com; frame-src https://*.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CueLingo — Timestamp-safe subtitle translation studio</title>
 <meta name="description" content="Translate SRT, VTT, ASS and SBV subtitles without breaking a single timestamp. Bilingual exports, time shifting, cue QC and 16 target languages — all in your browser.">
@@ -160,7 +161,7 @@ a { color: inherit; text-decoration: none; }
 .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .logo { display: grid; place-items: center; filter: drop-shadow(0 6px 16px rgba(124, 156, 255, .35)); }
 .brand-text { display: flex; flex-direction: column; min-width: 0; }
-.brand-text strong { font-size: 16px; letter-spacing: -.02em; }
+.brand-text strong { font-size: 16px; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand-text em {
   font-style: normal; font-size: 11px; color: var(--dim);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
@@ -208,6 +209,79 @@ a { color: inherit; text-decoration: none; }
 .menu button:hover { background: var(--panel-2); color: var(--text); }
 .menu button[aria-checked="true"] { color: var(--text); background: var(--accent-soft); }
 .menu button em { font-style: normal; font-size: 11px; color: var(--dim); font-family: var(--mono); }
+
+/* ---- account button + menu ---- */
+.auth-pill { padding-left: 7px; }
+.auth-avatar {
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 800; flex: none;
+}
+.auth-pill .auth-label { max-width: 148px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-pill.is-signed { color: var(--text); border-color: var(--line-strong); }
+.auth-pill.is-signed .auth-avatar { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #06111f; }
+.auth-sync { width: 7px; height: 7px; border-radius: 50%; background: var(--good); flex: none; }
+.auth-sync[hidden] { display: none; }
+.auth-sync.syncing { background: var(--accent); animation: pulseDot 1.1s ease-in-out infinite; }
+.auth-sync.synced { background: var(--good); }
+.auth-sync.error { background: var(--bad); }
+@keyframes pulseDot { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+.auth-menu { min-width: 252px; padding: 8px; gap: 3px; }
+.am-head {
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px 10px;
+  border-bottom: 1px solid var(--line); margin-bottom: 4px;
+}
+.auth-avatar.lg { width: 34px; height: 34px; font-size: 15px; }
+.am-who { display: flex; flex-direction: column; min-width: 0; }
+.am-who strong, .am-who em { max-width: 176px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-who strong { font-size: 13px; }
+.am-who em { font-style: normal; font-size: 11px; color: var(--dim); }
+.am-who em[hidden] { display: none; }
+.am-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 8px; font-size: 12px; color: var(--muted); }
+.am-row b { color: var(--text); font-weight: 650; }
+.am-row b.is-pro { color: var(--warn); }
+.auth-menu .am-sep { height: 1px; background: var(--line); margin: 4px 2px; }
+
+/* ---- sign-in modal ---- */
+.auth-notice {
+  display: flex; flex-direction: column; gap: 4px;
+  border: 1px solid var(--line-strong); background: var(--panel-2);
+  border-radius: 12px; padding: 12px 14px; font-size: 12px; color: var(--muted); line-height: 1.55;
+}
+.auth-notice strong { color: var(--text); font-size: 13px; }
+.auth-notice.warn { border-color: rgba(245, 185, 66, .4); background: var(--warn-soft); }
+.auth-notice[hidden] { display: none; }
+.auth-google {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  height: 44px; width: 100%; border-radius: 11px;
+  border: 1px solid var(--line-strong); background: var(--panel-2);
+  color: var(--text); font-size: 13.5px; font-weight: 600;
+  transition: border-color .15s, background .15s;
+}
+.auth-google:hover:not(:disabled) { border-color: var(--accent); background: var(--panel-3); }
+.auth-google:disabled { opacity: .5; }
+.auth-divider {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--dim); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase;
+}
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-form { display: flex; flex-direction: column; gap: 10px; }
+.auth-form .btn { height: 42px; }
+.auth-error {
+  font-size: 12px; line-height: 1.5; color: var(--bad);
+  background: var(--bad-soft); border-radius: 9px; padding: 9px 11px;
+}
+.auth-error[hidden] { display: none; }
+.auth-links { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+.auth-links .link-btn { color: var(--accent); }
+.auth-foot-note { font-size: 11px; color: var(--dim); line-height: 1.5; }
+.auth-badge-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.auth-badge {
+  font-size: 11px; font-weight: 650; padding: 4px 9px; border-radius: 999px;
+  background: var(--good-soft); color: var(--good);
+}
+.auth-badge.off { background: var(--warn-soft); color: var(--warn); }
+.auth-badge.setup { background: var(--panel-3); color: var(--muted); }
 
 /* ==========================================================================
    Buttons
@@ -834,6 +908,8 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
 @media (max-width: 860px) {
   :root { --topbar-h: 58px; }
   .topnav, .brand-text em, .studio-head-actions, .editor-search { display: none; }
+  .auth-pill .auth-label { display: none; }
+  .auth-pill { padding: 0 8px; }
   .studio-grid { grid-template-columns: 1fr; height: auto; }
   .panel { border-radius: 14px; }
   .rail, .editor, .inspect { min-height: 0; }
@@ -897,13 +973,20 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
 
 @media (max-width: 420px) {
   body { font-size: 13.5px; }
+  .brand { gap: 8px; }
+  .brand-text strong { font-size: 15px; }
+  .top-actions { gap: 6px; }
+  .topbar { gap: 8px; }
   .studio { padding-left: 10px; padding-right: 10px; }
   .studio-head h2 { font-size: 19px; }
   .hero { padding-top: 28px; }
   .hero h1 { font-size: 30px; }
   .hero-cta .btn { flex: 1 1 100%; }
   .topbar { gap: 10px; padding: 0 12px; }
-  .plan-badge #planBadgeText { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 390 px header: the plan is a colour dot, the full name lives in the
+     account menu and the pricing modal. */
+  .plan-badge { padding: 0 9px; }
+  .plan-badge #planBadgeText { display: none; }
   .editor-toolbar { gap: 5px; }
   .editor-top { padding: 8px; }
   .editor-toolbar { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none;
@@ -948,6 +1031,24 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
         <span id="uiLangLabel">EN</span>
       </button>
       <div class="menu" id="uiLangMenu" role="menu" hidden></div>
+    </div>
+    <div class="menu-wrap" id="authWrap">
+      <button type="button" class="pill auth-pill" id="btnAuth" aria-haspopup="true" aria-expanded="false" aria-label="Account and cloud sync" data-i18n-aria="auth.openAria">
+        <span class="auth-avatar" id="authAvatar" aria-hidden="true">👤</span>
+        <span class="auth-label" id="authBtnLabel" data-i18n="auth.signIn">Sign in</span>
+        <span class="auth-sync" id="authSyncDot" hidden aria-hidden="true"></span>
+      </button>
+      <div class="menu auth-menu" id="authMenu" role="menu" hidden>
+        <div class="am-head">
+          <span class="auth-avatar lg" id="authMenuAvatar" aria-hidden="true">☁</span>
+          <div class="am-who"><strong id="authMenuName">—</strong><em id="authMenuMail" hidden></em></div>
+        </div>
+        <div class="am-row"><span data-i18n="auth.planLabel">Plan</span><b id="authMenuPlan">—</b></div>
+        <div class="am-row"><span data-i18n="auth.creditsLabel">Credits</span><b id="authMenuCredits">—</b></div>
+        <div class="am-row"><span data-i18n="auth.sync">Sync</span><b id="authMenuSync">—</b></div>
+        <button type="button" id="authSyncNow" role="menuitem" data-i18n="auth.syncNow">Sync now</button>
+        <button type="button" id="authSignOut" role="menuitem" data-i18n="auth.signOut">Sign out</button>
+      </div>
     </div>
     <button type="button" class="icon-btn" id="btnTheme" title="Theme" aria-label="Theme">
       <svg class="ico-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -2912,14 +3013,100 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
     'common.pro': ['Pro', 'Pro', 'Pro', 'Pro', 'Pro', 'Pro', 'Pro'],
     'common.new': ['New', '새 작업', '新規', '新建', 'Nuevo', 'Nouveau', 'Neu'],
     'common.offline': ['Works offline', '오프라인 동작', 'オフライン対応', '可离线使用', 'Funciona sin conexión', 'Fonctionne hors ligne', 'Offline nutzbar'],
-    'footer.note': ['CueLingo MVP · runs entirely in your browser · no upload, no account', 'CueLingo MVP · 브라우저에서만 동작 · 업로드 없음 · 계정 없음', 'CueLingo MVP · ブラウザ内で完結 · アップロードなし · アカウント不要', 'CueLingo MVP · 完全在浏览器运行 · 不上传 · 无需账号', 'CueLingo MVP · todo en el navegador · sin subidas ni cuentas', 'CueLingo MVP · tout dans le navigateur · sans envoi ni compte', 'CueLingo MVP · läuft im Browser · kein Upload, kein Konto'],
+    'footer.note': ['CueLingo MVP · runs entirely in your browser · no upload · optional account', 'CueLingo MVP · 브라우저에서만 동작 · 업로드 없음 · 계정은 선택', 'CueLingo MVP · ブラウザ内で完結 · アップロードなし · アカウントは任意', 'CueLingo MVP · 完全在浏览器运行 · 不上传 · 账户可选', 'CueLingo MVP · todo en el navegador · sin subidas · cuenta opcional', 'CueLingo MVP · tout dans le navigateur · sans envoi · compte facultatif', 'CueLingo MVP · läuft im Browser · kein Upload · Konto optional'],
 
     'shortcut.title': ['Keyboard shortcuts', '키보드 단축키', 'キーボードショートカット', '键盘快捷键', 'Atajos de teclado', 'Raccourcis clavier', 'Tastenkürzel'],
     'shortcut.translate': ['Translate all', '전체 번역', 'すべて翻訳', '全部翻译', 'Traducir todo', 'Tout traduire', 'Alles übersetzen'],
     'shortcut.export': ['Open export', '내보내기 열기', '書き出しを開く', '打开导出', 'Abrir exportación', 'Ouvrir l’export', 'Export öffnen'],
     'shortcut.undo': ['Undo', '실행 취소', '元に戻す', '撤销', 'Deshacer', 'Annuler', 'Rückgängig'],
     'shortcut.search': ['Search cues', '큐 검색', 'キュー検索', '搜索字幕', 'Buscar', 'Rechercher', 'Suchen'],
-    'shortcut.play': ['Play preview', '미리보기 재생', 'プレビュー再生', '播放预览', 'Reproducir', 'Lire l’aperçu', 'Vorschau abspielen']
+    'shortcut.play': ['Play preview', '미리보기 재생', 'プレビュー再生', '播放预览', 'Reproducir', 'Lire l’aperçu', 'Vorschau abspielen'],
+
+    'auth.signIn': ['Sign in', '로그인', 'ログイン', '登录', 'Iniciar sesión', 'Se connecter', 'Anmelden'],
+    'auth.account': ['Account', '계정', 'アカウント', '账户', 'Cuenta', 'Compte', 'Konto'],
+    'auth.openAria': ['Account and cloud sync', '계정과 클라우드 동기화', 'アカウントとクラウド同期', '账户与云端同步', 'Cuenta y sincronización', 'Compte et synchronisation', 'Konto und Cloud-Sync'],
+    'auth.title': ['Account & cloud sync', '계정 · 클라우드 동기화', 'アカウントとクラウド同期', '账户与云端同步', 'Cuenta y sincronización', 'Compte et synchronisation', 'Konto & Cloud-Sync'],
+    'auth.sub': [
+      'Optional. Everything works without an account — signing in only adds sync between your devices.',
+      '선택 사항입니다. 계정이 없어도 모든 기능을 쓸 수 있고, 로그인하면 기기 간 동기화만 더해집니다.',
+      '任意です。アカウントなしでもすべて使え、ログインすると端末間の同期が加わります。',
+      '可选功能。没有账户也能使用全部功能，登录只是增加设备间同步。',
+      'Opcional. Todo funciona sin cuenta; iniciar sesión solo añade sincronización entre dispositivos.',
+      'Facultatif. Tout fonctionne sans compte ; la connexion ajoute seulement la synchronisation entre appareils.',
+      'Optional. Alles funktioniert ohne Konto – Anmelden ergänzt nur die Synchronisierung zwischen Geräten.'
+    ],
+    'auth.google': ['Continue with Google', 'Google로 계속하기', 'Google で続ける', '使用 Google 继续', 'Continuar con Google', 'Continuer avec Google', 'Mit Google fortfahren'],
+    'auth.or': ['or', '또는', 'または', '或', 'o', 'ou', 'oder'],
+    'auth.email': ['Email', '이메일', 'メール', '邮箱', 'Correo', 'E-mail', 'E-Mail'],
+    'auth.password': ['Password', '비밀번호', 'パスワード', '密码', 'Contraseña', 'Mot de passe', 'Passwort'],
+    'auth.signInEmail': ['Sign in', '로그인', 'ログイン', '登录', 'Iniciar sesión', 'Se connecter', 'Anmelden'],
+    'auth.signUp': ['Create account', '계정 만들기', 'アカウント作成', '创建账户', 'Crear cuenta', 'Créer un compte', 'Konto erstellen'],
+    'auth.toSignUp': ['New here? Create an account', '처음이신가요? 계정 만들기', '初めての方はアカウント作成', '第一次来？创建账户', '¿Primera vez? Crea una cuenta', 'Première fois ? Créez un compte', 'Neu hier? Konto erstellen'],
+    'auth.toSignIn': ['Already have an account? Sign in', '이미 계정이 있나요? 로그인', 'すでにアカウントをお持ちですか？', '已有账户？登录', '¿Ya tienes cuenta? Inicia sesión', 'Déjà un compte ? Connectez-vous', 'Schon ein Konto? Anmelden'],
+    'auth.forgot': ['Forgot password?', '비밀번호를 잊으셨나요?', 'パスワードをお忘れですか？', '忘记密码？', '¿Olvidaste la contraseña?', 'Mot de passe oublié ?', 'Passwort vergessen?'],
+    'auth.resetSent': ['Reset link sent to {email}', '{email}로 재설정 메일을 보냈습니다', '{email} にリセットメールを送りました', '重置邮件已发送至 {email}', 'Enlace enviado a {email}', 'Lien envoyé à {email}', 'Link an {email} gesendet'],
+    'auth.notice.setup': ['Cloud sync is not set up yet', '클라우드 동기화 준비 중', 'クラウド同期は準備中です', '云端同步尚未配置', 'La sincronización aún no está configurada', 'La synchronisation n’est pas encore configurée', 'Cloud-Sync ist noch nicht eingerichtet'],
+    'auth.notice.setupHint': [
+      'The site owner has not added the Firebase settings yet. Your work stays in this browser and every tool keeps working.',
+      '사이트에 Firebase 설정이 아직 들어 있지 않습니다. 작업은 이 브라우저에 저장되고 모든 기능은 그대로 동작합니다.',
+      'サイトに Firebase 設定がまだ入っていません。作業はこのブラウザに保存され、すべての機能はそのまま使えます。',
+      '站点尚未填写 Firebase 设置。作品保存在此浏览器中，所有功能照常可用。',
+      'El sitio aún no tiene los ajustes de Firebase. Tu trabajo se guarda en este navegador y todo sigue funcionando.',
+      'Le site n’a pas encore les réglages Firebase. Votre travail reste dans ce navigateur et tout continue de fonctionner.',
+      'Auf der Seite fehlen noch die Firebase-Einstellungen. Deine Arbeit bleibt in diesem Browser, alles funktioniert weiter.'
+    ],
+    'auth.notice.offline': ['Guest save mode for now', '지금은 게스트 저장 모드', '今はゲスト保存モード', '当前为访客保存模式', 'Modo invitado por ahora', 'Mode invité pour l’instant', 'Vorerst Gastmodus'],
+    'auth.notice.offlineHint': [
+      'The cloud service could not be reached. Your work stays in this browser — try again later.',
+      '클라우드 서비스에 연결하지 못했습니다. 작업은 이 브라우저에 그대로 있고, 나중에 다시 시도하면 됩니다.',
+      'クラウドに接続できませんでした。作業はこのブラウザに残ります。後でもう一度お試しください。',
+      '无法连接云服务。作品保存在此浏览器中，稍后再试即可。',
+      'No se pudo conectar con la nube. Tu trabajo sigue en este navegador; inténtalo más tarde.',
+      'Le service cloud est injoignable. Votre travail reste dans ce navigateur ; réessayez plus tard.',
+      'Der Cloud-Dienst war nicht erreichbar. Deine Arbeit bleibt in diesem Browser – später erneut versuchen.'
+    ],
+    'auth.badge.signedIn': ['Signed in', '로그인됨', 'ログイン中', '已登录', 'Sesión iniciada', 'Connecté', 'Angemeldet'],
+    'auth.sync': ['Sync', '동기화', '同期', '同步', 'Sincronización', 'Synchronisation', 'Sync'],
+    'auth.sync.off': ['Local only', '로컬에만 저장', 'ローカルのみ', '仅本地', 'Solo local', 'Local seulement', 'Nur lokal'],
+    'auth.sync.syncing': ['Syncing…', '동기화 중…', '同期中…', '同步中…', 'Sincronizando…', 'Synchronisation…', 'Sync läuft…'],
+    'auth.sync.synced': ['Synced', '동기화됨', '同期済み', '已同步', 'Sincronizado', 'Synchronisé', 'Synchronisiert'],
+    'auth.sync.error': ['Sync failed', '동기화 실패', '同期に失敗', '同步失败', 'Error de sincronización', 'Échec de synchronisation', 'Sync fehlgeschlagen'],
+    'auth.syncNow': ['Sync now', '지금 동기화', '今すぐ同期', '立即同步', 'Sincronizar ahora', 'Synchroniser', 'Jetzt synchronisieren'],
+    'auth.signOut': ['Sign out', '로그아웃', 'ログアウト', '退出登录', 'Cerrar sesión', 'Se déconnecter', 'Abmelden'],
+    'auth.planLabel': ['Plan', '플랜', 'プラン', '方案', 'Plan', 'Offre', 'Tarif'],
+    'auth.creditsLabel': ['Credits', '크레딧', 'クレジット', '点数', 'Créditos', 'Crédits', 'Guthaben'],
+    'auth.guestNote': [
+      'The demo Pro switch stays local to this browser. Real plans and credits are set by the server, never by the browser.',
+      '데모 Pro 스위치는 이 브라우저에만 적용됩니다. 실제 플랜과 크레딧은 서버에서만 정해지고 브라우저에서는 바꿀 수 없습니다.',
+      'デモ Pro スイッチはこのブラウザ内だけの設定です。実際のプランとクレジットはサーバーだけが決められます。',
+      '演示 Pro 开关只作用于本浏览器；真实方案与点数只能由服务器设置。',
+      'El interruptor Pro demo es solo de este navegador; el plan y los créditos reales los fija el servidor.',
+      'L’interrupteur Pro démo reste local à ce navigateur ; le plan et les crédits réels sont fixés par le serveur.',
+      'Der Demo-Pro-Schalter gilt nur in diesem Browser. Echte Tarife und Guthaben setzt ausschließlich der Server.'
+    ],
+    'auth.toast.signedIn': ['Signed in — syncing your workspace', '로그인했습니다. 작업 공간을 동기화합니다', 'ログインしました。ワークスペースを同期します', '已登录，正在同步工作区', 'Sesión iniciada; sincronizando tu espacio', 'Connecté — synchronisation de l’espace', 'Angemeldet – Arbeitsbereich wird synchronisiert'],
+    'auth.toast.signedOut': ['Signed out — your work stays on this device', '로그아웃했습니다. 작업은 이 기기에 남아 있습니다', 'ログアウトしました。作業はこの端末に残ります', '已退出登录，作品保留在此设备', 'Sesión cerrada; tu trabajo queda en este dispositivo', 'Déconnecté — le travail reste sur cet appareil', 'Abgemeldet – deine Arbeit bleibt auf diesem Gerät'],
+    'auth.toast.synced': ['Cloud sync complete', '클라우드 동기화 완료', 'クラウド同期が完了しました', '云端同步完成', 'Sincronización completada', 'Synchronisation terminée', 'Cloud-Sync abgeschlossen'],
+    'auth.toast.syncError': ['Cloud sync could not finish', '클라우드 동기화를 마치지 못했습니다', 'クラウド同期を完了できませんでした', '云端同步未能完成', 'No se pudo completar la sincronización', 'La synchronisation n’a pas abouti', 'Cloud-Sync nicht abgeschlossen'],
+    'auth.toast.merged': ['Merged with your account: {cues} cues, {terms} glossary terms', '계정과 합쳤습니다: 큐 {cues}개, 용어 {terms}개', 'アカウントと統合: キュー {cues} 件・用語 {terms} 件', '已与账户合并：{cues} 条字幕、{terms} 个术语', 'Combinado con tu cuenta: {cues} diálogos, {terms} términos', 'Fusionné avec votre compte : {cues} répliques, {terms} termes', 'Mit dem Konto zusammengeführt: {cues} Zeilen, {terms} Begriffe'],
+    'auth.toast.resetSent': ['Check your inbox for the reset link', '메일함에서 재설정 링크를 확인하세요', 'メールのリセットリンクをご確認ください', '请到邮箱查看重置链接', 'Revisa tu correo para el enlace', 'Vérifiez votre boîte mail', 'Prüfe dein Postfach auf den Link'],
+
+    'auth.err.email': ['That email address looks incomplete.', '이메일 주소 형식을 확인해 주세요.', 'メールアドレスの形式をご確認ください。', '邮箱地址格式不正确。', 'Ese correo parece incompleto.', 'Cette adresse e-mail semble incomplète.', 'Die E-Mail-Adresse sieht unvollständig aus.'],
+    'auth.err.password': ['Use at least 6 characters.', '비밀번호는 6자 이상으로 해주세요.', '6文字以上で入力してください。', '密码至少 6 位。', 'Usa al menos 6 caracteres.', 'Au moins 6 caractères.', 'Mindestens 6 Zeichen.'],
+    'auth.err.notFound': ['No account with that email yet.', '그 이메일로 된 계정이 없습니다.', 'そのメールのアカウントはありません。', '该邮箱尚无账户。', 'Aún no hay cuenta con ese correo.', 'Aucun compte avec cet e-mail.', 'Noch kein Konto mit dieser E-Mail.'],
+    'auth.err.wrong': ['Email or password is incorrect.', '이메일 또는 비밀번호가 맞지 않습니다.', 'メールかパスワードが違います。', '邮箱或密码不正确。', 'Correo o contraseña incorrectos.', 'E-mail ou mot de passe incorrect.', 'E-Mail oder Passwort ist falsch.'],
+    'auth.err.exists': ['This email is already registered — sign in instead.', '이미 가입된 이메일입니다. 로그인해 주세요.', 'すでに登録済みのメールです。ログインしてください。', '该邮箱已注册，请直接登录。', 'Ese correo ya está registrado; inicia sesión.', 'Cet e-mail est déjà inscrit ; connectez-vous.', 'Diese E-Mail ist schon registriert – bitte anmelden.'],
+    'auth.err.weak': ['That password is too weak (6+ characters).', '비밀번호가 너무 쉽습니다(6자 이상).', 'パスワードが弱すぎます（6文字以上）。', '密码太弱（至少 6 位）。', 'La contraseña es débil (6+ caracteres).', 'Mot de passe trop faible (6+ caractères).', 'Passwort zu schwach (6+ Zeichen).'],
+    'auth.err.tooMany': ['Too many attempts. Wait a minute and try again.', '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.', '試行が多すぎます。少し待ってから再度お試しください。', '尝试次数过多，请稍后再试。', 'Demasiados intentos. Espera un minuto.', 'Trop de tentatives. Patientez une minute.', 'Zu viele Versuche. Bitte kurz warten.'],
+    'auth.err.network': ['Network problem — check your connection.', '네트워크 문제입니다. 연결을 확인해 주세요.', 'ネットワークの問題です。接続をご確認ください。', '网络问题，请检查连接。', 'Problema de red; revisa tu conexión.', 'Problème réseau ; vérifiez la connexion.', 'Netzwerkproblem – Verbindung prüfen.'],
+    'auth.err.disabled': ['This sign-in method is turned off in Firebase.', 'Firebase에서 이 로그인 방법이 꺼져 있습니다.', 'Firebase でこのログイン方法が無効です。', 'Firebase 中未启用该登录方式。', 'Ese método está desactivado en Firebase.', 'Cette méthode est désactivée dans Firebase.', 'Diese Anmeldemethode ist in Firebase aus.'],
+    'auth.err.domain': ['This domain is not authorized in Firebase yet.', '이 도메인이 아직 Firebase 승인 도메인에 없습니다.', 'このドメインは Firebase の承認済みにありません。', '该域名尚未加入 Firebase 授权域名。', 'Este dominio aún no está autorizado en Firebase.', 'Ce domaine n’est pas encore autorisé dans Firebase.', 'Diese Domain ist in Firebase noch nicht freigegeben.'],
+    'auth.err.disabledUser': ['This account has been disabled.', '이 계정은 사용 중지되었습니다.', 'このアカウントは無効化されています。', '该账户已被停用。', 'Esta cuenta está deshabilitada.', 'Ce compte est désactivé.', 'Dieses Konto wurde deaktiviert.'],
+    'auth.err.setup': ['The Firebase settings are incomplete. Check FIREBASE_CONFIG on the site.', 'Firebase 설정이 비어 있습니다. 사이트의 FIREBASE_CONFIG를 확인해 주세요.', 'Firebase 設定が未入力です。サイトの FIREBASE_CONFIG をご確認ください。', 'Firebase 设置不完整，请检查站点的 FIREBASE_CONFIG。', 'Faltan los ajustes de Firebase. Revisa FIREBASE_CONFIG.', 'Réglages Firebase incomplets. Vérifiez FIREBASE_CONFIG.', 'Firebase-Einstellungen unvollständig. Bitte FIREBASE_CONFIG prüfen.'],
+    'auth.err.generic': ['Sign-in failed. Please try again.', '로그인에 실패했습니다. 다시 시도해 주세요.', 'ログインに失敗しました。もう一度お試しください。', '登录失败，请重试。', 'No se pudo iniciar sesión. Inténtalo de nuevo.', 'Connexion impossible. Réessayez.', 'Anmeldung fehlgeschlagen. Bitte erneut versuchen.'],
+    'auth.err.unavailable': ['Sign-in is not available in this browser session.', '이 브라우저 세션에서는 로그인을 쓸 수 없습니다.', 'このブラウザセッションではログインできません。', '此浏览器会话中无法登录。', 'El acceso no está disponible en esta sesión.', 'Connexion indisponible dans cette session.', 'Anmeldung in dieser Sitzung nicht verfügbar.'],
+    'auth.err.recent': ['Please sign in again to continue.', '계속하려면 다시 로그인해 주세요.', '続けるには再ログインしてください。', '请重新登录后继续。', 'Vuelve a iniciar sesión para continuar.', 'Reconnectez-vous pour continuer.', 'Bitte erneut anmelden.'],
+    'plan.demoLocal': ['Demo Pro is a local preview only — it is not saved to your account.', '데모 Pro는 이 브라우저에서만 켜지는 미리보기이며 계정에 저장되지 않습니다.', 'デモ Pro はこのブラウザだけのプレビューで、アカウントには保存されません。', '演示 Pro 仅在本浏览器生效，不会保存到账户。', 'Pro demo es solo una vista previa local; no se guarda en tu cuenta.', 'Pro démo est un aperçu local ; il n’est pas enregistré dans votre compte.', 'Demo-Pro ist nur eine lokale Vorschau und wird nicht im Konto gespeichert.']
   };
 
   function index(lang) {
@@ -2944,6 +3131,799 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
 <script>/*!
+ * CueLingo — optional accounts & cloud sync (guest-first).
+ *
+ * Firebase Auth (Google + email/password) and one Firestore document per user.
+ * The module never touches the DOM except through the default <script> loader,
+ * so it can run (and be tested) without a browser.
+ *
+ *   FIREBASE_CONFIG.apiKey empty  → guest mode: no SDK download, no network,
+ *                                   every tool keeps working from localStorage.
+ *   configured                   → the compat SDK is fetched lazily (only when
+ *                                   the account panel is first needed).
+ *
+ * Firestore layout (see firestore.rules):
+ *   users/{uid}/app/state       read+write by the owner only — workspace state
+ *   users/{uid}/billing/status  read by the owner only; writes are server-only,
+ *                               so a client can never grant itself Pro or credits.
+ */
+(function (root) {
+  'use strict';
+
+  var VERSION = '1.0.0';
+
+  /* ------------------------------------------------------------------ *
+   * Firebase web app config
+   * ------------------------------------------------------------------
+   * Project: subtitle-saas-a91e8 (Firebase console → project settings → web app).
+   * Blanks here mean the app never downloads the SDK and Sign in only explains
+   * that cloud sync is not set up; every tool keeps working from localStorage.
+   *
+   * Firebase console checklist for this project:
+   *   Authentication → Google + Email/Password enabled,
+   *                    authorized domain progress-kim.github.io
+   *   Firestore → database created, firestore.rules published
+   * ------------------------------------------------------------------ */
+  var FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyCYRid8PbniSwePjdPIxsH2J7UaMFaC2N4',
+    authDomain: 'subtitle-saas-a91e8.firebaseapp.com',
+    projectId: 'subtitle-saas-a91e8',
+    storageBucket: 'subtitle-saas-a91e8.firebasestorage.app',
+    messagingSenderId: '1063627559750',
+    appId: '1:1063627559750:web:afb2da634297ba40b98b47',
+    measurementId: 'G-HX35LKHS00'
+  };
+
+  /* Firebase compat SDK — fetched one file at a time, only when configured. */
+  var SDK_VERSION = '10.14.1';
+  var SDK_BASE = 'https://www.gstatic.com/firebasejs/' + SDK_VERSION + '/';
+  var SDK_FILES = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'];
+
+  var CLOUD_COLLECTION = 'users';
+  var CLOUD_APP_SUB = 'app';
+  var CLOUD_STATE_DOC = 'state';
+  var CLOUD_BILLING_SUB = 'billing';
+  var CLOUD_BILLING_DOC = 'status';
+  var SYNC_DEBOUNCE_MS = 600;
+  var GLOSSARY_MAX = 500;
+  /* Set once this browser has signed in, so a returning account restores itself
+     in the background — a plain visitor never downloads the SDK. */
+  var HINT_KEY = 'cuelingo.auth.v1';
+  var RETRY_BOOT_MS = 900;
+
+  /* ------------------------------------------------------------------ *
+   * State
+   * ------------------------------------------------------------------ */
+
+  var A = {
+    configured: false,
+    sdk: 'unconfigured',   /* unconfigured | loading | ready | failed */
+    status: 'guest',       /* guest | signed-in */
+    user: null,            /* { uid, email, displayName, initial } */
+    sync: 'off',           /* off | syncing | synced | error */
+    mode: 'signin',        /* signin | signup */
+    error: '',             /* i18n key, translated by the UI */
+    busy: false,
+    billing: { plan: 'free', credits: 0, loaded: false },
+    lastSyncedAt: '',
+    app: null,
+    auth: null,
+    db: null,
+    initPromise: null,
+    bootTimer: null,
+    timer: null,
+    listeners: [],
+    getLocal: null,
+    applyMerged: null,
+    override: null
+  };
+
+  function nowISO() { return new Date().toISOString(); }
+  function msOf(v) {
+    if (v == null || v === '') return 0;
+    var ms = typeof v === 'number' ? v : Date.parse(String(v));
+    return isFinite(ms) ? ms : 0;
+  }
+  function isArray(v) { return Object.prototype.toString.call(v) === '[object Array]'; }
+  function isMap(v) { return !!v && typeof v === 'object' && !isArray(v); }
+  function trim(v) { return String(v == null ? '' : v).trim(); }
+  function copy(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  function lsGet(k) { try { return root.localStorage ? root.localStorage.getItem(k) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (root.localStorage) root.localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { if (root.localStorage) root.localStorage.removeItem(k); } catch (e) {} }
+
+  /* ------------------------------------------------------------------ *
+   * Config
+   * ------------------------------------------------------------------ */
+
+  /* A host page (or a test harness) may define __CUELINGO_FIREBASE_CONFIG__
+   * before this script runs; it only fills keys that are still empty. */
+  function hostConfig() {
+    try {
+      return (root && root.__CUELINGO_FIREBASE_CONFIG__) || null;
+    } catch (e) { return null; }
+  }
+
+  function cfg() {
+    var out = {}, k;
+    for (k in FIREBASE_CONFIG) if (FIREBASE_CONFIG.hasOwnProperty(k)) out[k] = String(FIREBASE_CONFIG[k] || '');
+    var sources = [hostConfig(), A.override];
+    for (var i = 0; i < sources.length; i++) {
+      var s = sources[i];
+      if (!isMap(s)) continue;
+      for (k in s) {
+        if (!s.hasOwnProperty(k)) continue;
+        if (out[k] !== undefined || k === 'measurementId') out[k] = String(s[k] == null ? '' : s[k]);
+      }
+    }
+    return out;
+  }
+
+  function isConfigured() { return !!trim(cfg().apiKey); }
+
+  function setConfig(patch) {
+    if (!isMap(patch)) return cfg();
+    A.override = A.override || {};
+    Object.keys(patch).forEach(function (k) { A.override[k] = String(patch[k] == null ? '' : patch[k]); });
+    A.configured = isConfigured();
+    A.initPromise = null;
+    A.sdk = A.configured ? 'idle' : 'unconfigured';
+    emit();
+    return cfg();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Firebase plumbing (injectable for tests)
+   * ------------------------------------------------------------------ */
+
+  function domScriptLoader(url) {
+    return new Promise(function (resolve, reject) {
+      try {
+        if (typeof document === 'undefined' || !document || !document.createElement) {
+          reject(new Error('no-dom'));
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = url;
+        s.async = true;
+        s.onload = function () { resolve(true); };
+        s.onerror = function () { reject(new Error('load-failed')); };
+        var parent = document.head || document.body || document.documentElement;
+        if (!parent || !parent.appendChild) { reject(new Error('no-parent')); return; }
+        parent.appendChild(s);
+      } catch (e) { reject(e); }
+    });
+  }
+  var scriptLoader = domScriptLoader;
+
+  function setScriptLoader(fn) { scriptLoader = typeof fn === 'function' ? fn : domScriptLoader; }
+
+  function firebaseObj() {
+    try {
+      return (typeof root.firebase !== 'undefined' && root.firebase) ? root.firebase : null;
+    } catch (e) { return null; }
+  }
+
+  function initApp() {
+    var fb = firebaseObj();
+    if (!fb || !fb.initializeApp) { A.sdk = 'failed'; return false; }
+    try {
+      if (!A.app) A.app = (fb.apps && fb.apps.length && fb.app) ? fb.app() : fb.initializeApp(cfg());
+      if (!A.auth && fb.auth) A.auth = fb.auth();
+      if (!A.db && fb.firestore) A.db = fb.firestore();
+    } catch (e) {
+      A.sdk = 'failed';
+      return false;
+    }
+    A.sdk = 'ready';
+    return !!A.auth;
+  }
+
+  function loadSDK() {
+    var fb = firebaseObj();
+    if (fb && fb.initializeApp) return Promise.resolve(initApp());
+    return new Promise(function (resolve) {
+      var i = 0;
+      function step() {
+        if (i >= SDK_FILES.length) { resolve(initApp()); return; }
+        var url = SDK_BASE + SDK_FILES[i];
+        i += 1;
+        var p;
+        try { p = scriptLoader(url); } catch (e) { resolve(false); return; }
+        Promise.resolve(p).then(step, function () { resolve(false); });
+      }
+      step();
+    });
+  }
+
+  function init() {
+    if (A.bootTimer) { clearTimeout(A.bootTimer); A.bootTimer = null; }
+    A.configured = isConfigured();
+    if (!A.configured) {
+      A.sdk = 'unconfigured';
+      A.initPromise = Promise.resolve(false);
+      emit();
+      return A.initPromise;
+    }
+    if (A.initPromise) return A.initPromise;
+    A.sdk = 'loading';
+    emit();
+    A.initPromise = loadSDK().then(function (ok) {
+      if (!ok) {
+        A.sdk = 'failed';
+        emit();
+        return false;
+      }
+      A.sdk = 'ready';
+      var a = A.auth;
+      if (a && a.onAuthStateChanged) {
+        try { a.onAuthStateChanged(function (u) { onUser(u); }); } catch (e) {}
+      }
+      if (a && a.getRedirectResult) {
+        try {
+          Promise.resolve(a.getRedirectResult()).then(null, function (err) {
+            if (!cancelledByUser(err) && !popupBlocked(err)) setError(authErrorKey(err));
+          });
+        } catch (e) {}
+      }
+      emit();
+      return true;
+    }, function () {
+      A.sdk = 'failed';
+      emit();
+      return false;
+    });
+    return A.initPromise;
+  }
+
+  /* First paint never waits for the SDK. Only a browser that signed in before
+   * loads it on its own (slightly delayed); everyone else loads it when they
+   * open the account panel, so a guest page makes zero external requests. */
+  function boot() {
+    A.configured = isConfigured();
+    if (!A.configured) {
+      A.sdk = 'unconfigured';
+      emit();
+      return;
+    }
+    A.sdk = 'idle';
+    emit();
+    if (lsGet(HINT_KEY)) {
+      A.bootTimer = setTimeout(function () {
+        A.bootTimer = null;
+        init();
+      }, RETRY_BOOT_MS);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Error codes → i18n keys
+   * ------------------------------------------------------------------ */
+
+  var AUTH_POPUP_BLOCKED = ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'];
+  var AUTH_ERR_KEY = {
+    'auth/invalid-email': 'auth.err.email',
+    'auth/missing-email': 'auth.err.email',
+    'auth/user-not-found': 'auth.err.notFound',
+    'auth/wrong-password': 'auth.err.wrong',
+    'auth/invalid-credential': 'auth.err.wrong',
+    'auth/invalid-login-credentials': 'auth.err.wrong',
+    'auth/email-already-in-use': 'auth.err.exists',
+    'auth/weak-password': 'auth.err.weak',
+    'auth/network-request-failed': 'auth.err.network',
+    'auth/too-many-requests': 'auth.err.tooMany',
+    'auth/operation-not-allowed': 'auth.err.disabled',
+    'auth/admin-restricted-operation': 'auth.err.disabled',
+    'auth/configuration-not-found': 'auth.err.disabled',
+    'auth/unauthorized-domain': 'auth.err.domain',
+    'auth/user-disabled': 'auth.err.disabledUser',
+    'auth/invalid-api-key': 'auth.err.setup',
+    'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'auth.err.setup',
+    'auth/quota-exceeded': 'auth.err.tooMany',
+    'auth/requires-recent-login': 'auth.err.recent'
+  };
+
+  function errCode(err) {
+    var c = err && (err.code || err.errorCode);
+    return trim(c);
+  }
+  function popupBlocked(err) { return AUTH_POPUP_BLOCKED.indexOf(errCode(err)) >= 0; }
+  function cancelledByUser(err) {
+    var c = errCode(err);
+    return c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled';
+  }
+  function authErrorKey(err) { return AUTH_ERR_KEY[errCode(err)] || 'auth.err.generic'; }
+
+  function emailValid(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trim(v)); }
+  function passwordValid(v) { return String(v == null ? '' : v).length >= 6; }
+
+  /* ------------------------------------------------------------------ *
+   * Current user
+   * ------------------------------------------------------------------ */
+
+  function isSignedIn() { return !!(A.status === 'signed-in' && A.user && A.user.uid); }
+
+  function userInitial(u) {
+    var n = trim(u && (u.displayName || u.name));
+    if (n) return n.charAt(0).toUpperCase();
+    var e = trim(u && u.email);
+    if (e) return e.charAt(0).toUpperCase();
+    return '☁';
+  }
+
+  function setError(key) {
+    A.error = key || '';
+    emit();
+  }
+
+  function setBusy(b) { A.busy = !!b; emit(); }
+
+  function setMode(mode) {
+    A.mode = mode === 'signup' ? 'signup' : 'signin';
+    A.error = '';
+    emit();
+  }
+
+  function setSync(s) {
+    A.sync = s;
+    if (s === 'synced') A.lastSyncedAt = nowISO();
+    emit();
+  }
+
+  function onUser(user) {
+    var was = isSignedIn();
+    var prevUid = A.user ? A.user.uid : '';
+    if (user && (user.uid || user.email)) {
+      A.user = {
+        uid: trim(user.uid),
+        email: trim(user.email),
+        displayName: trim(user.displayName || user.name),
+        initial: userInitial(user)
+      };
+      A.status = 'signed-in';
+      A.error = '';
+      lsSet(HINT_KEY, '1');
+      emit();
+      if (was && prevUid === trim(user.uid)) return Promise.resolve(true);
+      return afterSignIn();
+    }
+    A.user = null;
+    A.status = 'guest';
+    A.sync = 'off';
+    lsDel(HINT_KEY);
+    A.billing = { plan: 'free', credits: 0, loaded: false };
+    A.busy = false;
+    A.error = '';
+    if (A.timer) { clearTimeout(A.timer); A.timer = null; }
+    emit();
+    return Promise.resolve(false);
+  }
+
+  function afterSignIn() {
+    return readBilling().then(function () {
+      return syncNow();
+    }, function () {
+      return syncNow();
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Firestore documents
+   * ------------------------------------------------------------------ */
+
+  function docRef(sub, doc) {
+    if (!A.db || !isSignedIn()) return null;
+    try {
+      return A.db.collection(CLOUD_COLLECTION).doc(A.user.uid).collection(sub).doc(doc);
+    } catch (e) { return null; }
+  }
+  function stateRef() { return docRef(CLOUD_APP_SUB, CLOUD_STATE_DOC); }
+  function billingRef() { return docRef(CLOUD_BILLING_SUB, CLOUD_BILLING_DOC); }
+
+  function readRef(ref) {
+    if (!ref) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var p;
+      try { p = ref.get(); } catch (e) { resolve(null); return; }
+      Promise.resolve(p).then(function (snap) {
+        var exists = false, data = null;
+        try { exists = !!(snap && (typeof snap.exists === 'function' ? snap.exists() : snap.exists)); } catch (e) { exists = false; }
+        try { data = exists && snap && snap.data ? snap.data() : null; } catch (e) { data = null; }
+        resolve(isMap(data) ? data : null);
+      }, function () { resolve(null); });
+    });
+  }
+
+  function writeRef(ref, payload) {
+    if (!ref) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      var p;
+      try { p = ref.set(payload); } catch (e) { resolve(false); return; }
+      Promise.resolve(p).then(function () { resolve(true); }, function () { resolve(false); });
+    });
+  }
+
+  /* Billing is read-only for the client; a failure just leaves the plan at free. */
+  function readBilling() {
+    if (!isSignedIn()) {
+      A.billing = { plan: 'free', credits: 0, loaded: false };
+      emit();
+      return Promise.resolve(A.billing);
+    }
+    return readRef(billingRef()).then(function (data) {
+      A.billing = {
+        plan: data && data.plan === 'pro' ? 'pro' : 'free',
+        credits: data ? Math.max(0, Number(data.credits) || 0) : 0,
+        loaded: true
+      };
+      emit();
+      return A.billing;
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Merge rules (pure — exercised by tests/auth.test.js)
+   * ------------------------------------------------------------------ */
+
+  function normalizeGlossary(g) {
+    var list = [];
+    if (isArray(g)) list = g;
+    else if (isMap(g) && isArray(g.terms)) list = g.terms;
+    var out = [], seen = {};
+    list.forEach(function (it) {
+      if (!isMap(it)) return;
+      var term = trim(it.term);
+      if (!term) return;
+      var key = term.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push({ term: term, tr: trim(it.tr) });
+    });
+    return out;
+  }
+
+  function glossaryStamp(g) {
+    if (!isMap(g) || isArray(g)) return 0;
+    return msOf(g.updatedAt);
+  }
+
+  function unionTerms(local, cloud) {
+    var out = [], at = {};
+    local.forEach(function (it) {
+      var key = it.term.toLowerCase();
+      at[key] = out.length;
+      out.push({ term: it.term, tr: it.tr });
+    });
+    cloud.forEach(function (it) {
+      var key = it.term.toLowerCase();
+      if (at[key] === undefined) {
+        at[key] = out.length;
+        out.push({ term: it.term, tr: it.tr });
+      } else if (it.tr) {
+        out[at[key]] = { term: it.term, tr: it.tr };   /* same term: cloud translation wins */
+      }
+    });
+    return out;
+  }
+
+  function mergeGlossary(localG, cloudG) {
+    var l = normalizeGlossary(localG);
+    var c = normalizeGlossary(cloudG);
+    var ls = glossaryStamp(localG);
+    var cs = glossaryStamp(cloudG);
+    var terms;
+    if (!c.length) terms = l;
+    else if (!l.length) terms = c;
+    else if (!ls || !cs) terms = unionTerms(l, c);     /* first sign-in: keep both sides */
+    else terms = cs > ls ? c : l;                      /* newest list wins, so deletions stick */
+    return { terms: terms.slice(0, GLOSSARY_MAX), updatedAt: nowISO() };
+  }
+
+  function normalizeSession(s) {
+    if (!isMap(s) || !isMap(s.doc) || !isArray(s.doc.cues)) return null;
+    return {
+      doc: copy(s.doc),
+      fileName: trim(s.fileName),
+      target: trim(s.target),
+      tone: trim(s.tone) || 'neutral',
+      engine: s.engine === 'api' ? 'api' : 'demo',
+      updatedAt: trim(s.updatedAt)
+    };
+  }
+
+  function mergeSession(localS, cloudS) {
+    var l = normalizeSession(localS);
+    var c = normalizeSession(cloudS);
+    if (!l) return c;
+    if (!c) return l;
+    return msOf(c.updatedAt) > msOf(l.updatedAt) ? c : l;
+  }
+
+  function normalizeUi(u) {
+    if (!isMap(u)) return null;
+    var out = { updatedAt: trim(u.updatedAt) };
+    if (trim(u.lang)) out.lang = trim(u.lang);
+    if (trim(u.theme)) out.theme = trim(u.theme);
+    if (!out.lang && !out.theme) return null;
+    return out;
+  }
+
+  function mergeUi(localU, cloudU) {
+    var l = normalizeUi(localU);
+    var c = normalizeUi(cloudU);
+    if (!l) return c;
+    if (!c) return l;
+    if (msOf(c.updatedAt) > msOf(l.updatedAt)) {
+      return { lang: c.lang || l.lang, theme: c.theme || l.theme, updatedAt: c.updatedAt };
+    }
+    return { lang: l.lang || c.lang, theme: l.theme || c.theme, updatedAt: l.updatedAt };
+  }
+
+  function mergeState(local, cloud) {
+    var L = isMap(local) ? local : {};
+    var C = isMap(cloud) ? cloud : {};
+    return {
+      v: 1,
+      glossary: mergeGlossary(L.glossary, C.glossary),
+      session: mergeSession(L.session, C.session),
+      ui: mergeUi(L.ui, C.ui),
+      updatedAt: nowISO()
+    };
+  }
+
+  /* What actually goes to Firestore (never the local demo Pro flag). */
+  function buildPayload(state) {
+    var S = isMap(state) ? state : {};
+    var g = mergeGlossary(S.glossary, null);
+    var s = normalizeSession(S.session);
+    var u = normalizeUi(S.ui);
+    return {
+      v: 1,
+      glossary: { terms: g.terms, updatedAt: isMap(S.glossary) ? trim(S.glossary.updatedAt) || nowISO() : nowISO() },
+      session: s || null,
+      ui: u ? { lang: u.lang || '', theme: u.theme || '', updatedAt: u.updatedAt || nowISO() } : null,
+      updatedAt: nowISO()
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Sync
+   * ------------------------------------------------------------------ */
+
+  function syncNow(manual) {
+    if (!isSignedIn() || !A.db) return Promise.resolve(false);
+    setSync('syncing');
+    return readRef(stateRef()).then(function (cloud) {
+      var local = A.getLocal ? A.getLocal() : null;
+      var merged = mergeState(local, cloud);
+      try {
+        if (A.applyMerged) A.applyMerged(merged, { cloud: cloud, fresh: !cloud, manual: !!manual });
+      } catch (e) { /* the UI failing must not stop the write */ }
+      return writeRef(stateRef(), merged).then(function (ok) {
+        setSync(ok ? 'synced' : 'error');
+        return ok;
+      });
+    }, function () {
+      setSync('error');
+      return false;
+    });
+  }
+
+  function flushSync() {
+    if (A.timer) { clearTimeout(A.timer); A.timer = null; }
+    if (!isSignedIn() || !A.db) return Promise.resolve(false);
+    setSync('syncing');
+    var local = A.getLocal ? A.getLocal() : null;
+    return writeRef(stateRef(), buildPayload(local)).then(function (ok) {
+      setSync(ok ? 'synced' : 'error');
+      return ok;
+    });
+  }
+
+  /* Every local change while signed in is coalesced into one write. */
+  function queueSync() {
+    if (!isSignedIn() || !A.db) return false;
+    if (A.timer) clearTimeout(A.timer);
+    A.timer = setTimeout(function () {
+      A.timer = null;
+      flushSync();
+    }, SYNC_DEBOUNCE_MS);
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Sign in / sign up / sign out
+   * ------------------------------------------------------------------ */
+
+  function provider() {
+    var fb = firebaseObj();
+    if (!fb || !fb.auth || !fb.auth.GoogleAuthProvider) return null;
+    try { return new fb.auth.GoogleAuthProvider(); } catch (e) { return null; }
+  }
+
+  function signInGoogle() {
+    if (!isConfigured()) { setError('auth.err.setup'); return Promise.resolve(false); }
+    var a = A.auth;
+    var prov = provider();
+    if (!a || !a.signInWithPopup || !prov) {
+      setError('auth.err.unavailable');
+      return Promise.resolve(false);
+    }
+    A.error = '';
+    setBusy(true);
+    return new Promise(function (resolve) {
+      var p;
+      try { p = a.signInWithPopup(prov); }
+      catch (e) { setBusy(false); setError(authErrorKey(e)); resolve(false); return; }
+      Promise.resolve(p).then(function () {
+        setBusy(false);
+        resolve(true);
+      }, function (err) {
+        setBusy(false);
+        if (popupBlocked(err) && a.signInWithRedirect) {
+          /* Popup blocked → same-window redirect; the callback returns to us. */
+          try { a.signInWithRedirect(prov); resolve(true); return; } catch (e2) {}
+        }
+        if (cancelledByUser(err)) { setError(''); resolve(false); return; }
+        setError(authErrorKey(err));
+        resolve(false);
+      });
+    });
+  }
+
+  function submitEmail(email, password, mode) {
+    if (!isConfigured()) { setError('auth.err.setup'); return Promise.resolve(false); }
+    var addr = trim(email);
+    var m = mode === 'signup' || (!mode && A.mode === 'signup') ? 'signup' : 'signin';
+    if (!emailValid(addr)) { setError('auth.err.email'); return Promise.resolve(false); }
+    if (!passwordValid(password)) { setError('auth.err.password'); return Promise.resolve(false); }
+    var a = A.auth;
+    if (!a) { setError('auth.err.unavailable'); return Promise.resolve(false); }
+    var p = null;
+    A.error = '';
+    setBusy(true);
+    try {
+      if (m === 'signup' && a.createUserWithEmailAndPassword) p = a.createUserWithEmailAndPassword(addr, password);
+      else if (m === 'signin' && a.signInWithEmailAndPassword) p = a.signInWithEmailAndPassword(addr, password);
+    } catch (e) {
+      setBusy(false);
+      setError(authErrorKey(e));
+      return Promise.resolve(false);
+    }
+    if (!p) {
+      setBusy(false);
+      setError('auth.err.unavailable');
+      return Promise.resolve(false);
+    }
+    return Promise.resolve(p).then(function () {
+      setBusy(false);
+      return true;
+    }, function (err) {
+      setBusy(false);
+      setError(authErrorKey(err));
+      return false;
+    });
+  }
+
+  function resetPassword(email) {
+    if (!isConfigured()) { setError('auth.err.setup'); return Promise.resolve(false); }
+    var addr = trim(email);
+    if (!emailValid(addr)) { setError('auth.err.email'); return Promise.resolve(false); }
+    var a = A.auth;
+    if (!a || !a.sendPasswordResetEmail) { setError('auth.err.unavailable'); return Promise.resolve(false); }
+    A.error = '';
+    setBusy(true);
+    return new Promise(function (resolve) {
+      var p;
+      try { p = a.sendPasswordResetEmail(addr); }
+      catch (e) { setBusy(false); setError(authErrorKey(e)); resolve(false); return; }
+      Promise.resolve(p).then(function () { setBusy(false); resolve(true); }, function (err) {
+        setBusy(false);
+        setError(authErrorKey(err));
+        resolve(false);
+      });
+    });
+  }
+
+  function signOut() {
+    var a = A.auth;
+    if (a && a.signOut) {
+      return new Promise(function (resolve) {
+        var p;
+        try { p = a.signOut(); }
+        catch (e) { onUser(null); resolve(true); return; }
+        Promise.resolve(p).then(function () { onUser(null); resolve(true); }, function () { onUser(null); resolve(false); });
+      });
+    }
+    return onUser(null);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * UI bridge
+   * ------------------------------------------------------------------ */
+
+  function bind(opts) {
+    var o = opts || {};
+    if (typeof o.readLocal === 'function') A.getLocal = o.readLocal;
+    if (typeof o.applyMerged === 'function') A.applyMerged = o.applyMerged;
+  }
+
+  function onChange(cb) {
+    if (typeof cb !== 'function') return function () {};
+    A.listeners.push(cb);
+    return function () {
+      A.listeners = A.listeners.filter(function (f) { return f !== cb; });
+    };
+  }
+
+  function emit() {
+    var snap = state();
+    A.listeners.slice().forEach(function (cb) {
+      try { cb(snap); } catch (e) {}
+    });
+  }
+
+  function state() {
+    return {
+      version: VERSION,
+      configured: isConfigured(),
+      sdk: A.sdk,
+      status: A.status,
+      user: A.user ? copy(A.user) : null,
+      sync: A.sync,
+      mode: A.mode,
+      error: A.error,
+      busy: A.busy,
+      billing: copy(A.billing),
+      lastSyncedAt: A.lastSyncedAt,
+      ready: isConfigured() && A.sdk === 'ready'
+    };
+  }
+
+  function billing() { return copy(A.billing); }
+  function planIsPro() { return isSignedIn() && A.billing.loaded && A.billing.plan === 'pro'; }
+
+  root.SubAuth = {
+    VERSION: VERSION,
+    FIREBASE_CONFIG: FIREBASE_CONFIG,
+    SDK_BASE: SDK_BASE,
+    SDK_FILES: SDK_FILES,
+    STATE_PATH: CLOUD_COLLECTION + '/{uid}/' + CLOUD_APP_SUB + '/' + CLOUD_STATE_DOC,
+    BILLING_PATH: CLOUD_COLLECTION + '/{uid}/' + CLOUD_BILLING_SUB + '/' + CLOUD_BILLING_DOC,
+    config: cfg,
+    setConfig: setConfig,
+    isConfigured: isConfigured,
+    setScriptLoader: setScriptLoader,
+    boot: boot,
+    init: init,
+    state: state,
+    billing: billing,
+    planIsPro: planIsPro,
+    isSignedIn: isSignedIn,
+    setMode: setMode,
+    setError: setError,
+    signInGoogle: signInGoogle,
+    submitEmail: submitEmail,
+    resetPassword: resetPassword,
+    signOut: signOut,
+    syncNow: syncNow,
+    queueSync: queueSync,
+    flushSync: flushSync,
+    readBilling: readBilling,
+    bind: bind,
+    onChange: onChange,
+    mergeState: mergeState,
+    mergeGlossary: mergeGlossary,
+    mergeSession: mergeSession,
+    mergeUi: mergeUi,
+    buildPayload: buildPayload,
+    emailValid: emailValid,
+    passwordValid: passwordValid,
+    authErrorKey: authErrorKey
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>/*!
  * CueLingo — application layer (state, rendering, translation, export).
  */
 (function () {
@@ -2951,6 +3931,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
 
   var C = window.SubCore;
   var I = window.SubI18n;
+  var AUTH = window.SubAuth;
   var esc = C.escapeHtml;
 
   var LS_DOC = 'cuelingo.v1';
@@ -2978,7 +3959,12 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
     cleanOpts: { spaces: true, brackets: false, speaker: false, empty: true, fixDur: false },
     history: [],
     translating: false,
-    abort: null
+    abort: null,
+    docSig: '',
+    docUpdatedAt: '',
+    glossaryUpdatedAt: '',
+    uiUpdatedAt: '',
+    applyingCloud: false
   };
 
   /* ------------------------------------------------------------------ *
@@ -3041,9 +4027,15 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
    * ------------------------------------------------------------------ */
 
   var saveDoc = debounce(function () {
+    touchDoc();
+    persistLocal();
+    AUTH.queueSync();
+  }, 600);
+
+  function persistLocal() {
     try {
       localStorage.setItem(LS_DOC, JSON.stringify({
-        v: 1,
+        v: 2,
         doc: state.doc,
         fileName: state.fileName,
         target: state.target,
@@ -3052,10 +4044,33 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
         plan: state.plan,
         glossary: state.glossary,
         lang: state.lang,
-        theme: state.theme
+        theme: state.theme,
+        docUpdatedAt: state.docUpdatedAt,
+        glossaryUpdatedAt: state.glossaryUpdatedAt,
+        uiUpdatedAt: state.uiUpdatedAt
       }));
     } catch (e) { /* storage full or blocked */ }
-  }, 600);
+  }
+
+  /* Cheap signature of the editing work — a changed signature is what counts as
+     "this device edited the session", so a theme toggle never looks newer. */
+  function signatureOf(doc, fileName) {
+    if (!doc || !doc.cues) return '';
+    var parts = [doc.format || '', fileName || ''];
+    for (var i = 0; i < doc.cues.length; i++) {
+      var c = doc.cues[i];
+      parts.push(c.id, c.start, c.end, c.text, JSON.stringify(c.translations || {}));
+    }
+    return parts.join('\u0001');
+  }
+
+  function touchDoc() {
+    var sig = signatureOf(state.doc, state.fileName);
+    if (sig !== state.docSig) {
+      state.docSig = sig;
+      if (!state.applyingCloud) state.docUpdatedAt = new Date().toISOString();
+    }
+  }
 
   function loadSaved() {
     var raw;
@@ -3073,6 +4088,10 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
       state.glossary = Array.isArray(s.glossary) ? s.glossary : [];
       state.lang = s.lang || state.lang;
       state.theme = s.theme || state.theme;
+      state.docUpdatedAt = s.docUpdatedAt || '';
+      state.glossaryUpdatedAt = s.glossaryUpdatedAt || '';
+      state.uiUpdatedAt = s.uiUpdatedAt || '';
+      state.docSig = signatureOf(state.doc, state.fileName);
       return true;
     } catch (e) { return false; }
   }
@@ -3106,6 +4125,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
       else n.textContent = txt;
     });
     $$('[data-i18n-ph]').forEach(function (n) { n.placeholder = t(n.getAttribute('data-i18n-ph')); });
+    $$('[data-i18n-aria]').forEach(function (n) { n.setAttribute('aria-label', t(n.getAttribute('data-i18n-aria'))); });
     document.title = 'CueLingo — ' + t('app.tagline');
     $('#uiLangLabel').textContent = uiLangName();
     $('#btnTranslateLabel').textContent = selectedIds().length ? t('act.translate') : t('act.translateAll');
@@ -3114,21 +4134,25 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
     $('#keyDot').classList.toggle('on', !!state.apiKey);
     renderPlan();
     renderQuota();
+    renderAuth();
+    if (authModalOpen) syncAuthModal();
   }
 
-  function setTheme(theme) {
+  function setTheme(theme, opts) {
     state.theme = theme;
     document.documentElement.setAttribute('data-theme', theme);
     try { localStorage.setItem('cuelingo.theme', theme); } catch (e) {}
-    saveDoc();
+    if (!opts || !opts.silent) state.uiUpdatedAt = new Date().toISOString();
+    if (!opts || !opts.noSave) saveDoc();
   }
 
-  function setLang(code) {
+  function setLang(code, opts) {
     state.lang = code;
     try { localStorage.setItem('cuelingo.lang', code); } catch (e) {}
+    if (!opts || !opts.silent) state.uiUpdatedAt = new Date().toISOString();
     applyI18n();
     renderAll();
-    saveDoc();
+    if (!opts || !opts.noSave) saveDoc();
   }
 
   /* ------------------------------------------------------------------ *
@@ -3154,16 +4178,21 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
    * ------------------------------------------------------------------ */
 
   var modalEl = null;
+  var modalOnClose = null;
 
   function closeModal() {
     var root = $('#modalRoot');
     if (root) root.innerHTML = '';
     modalEl = null;
     document.body.classList.remove('modal-open');
+    var fn = modalOnClose;
+    modalOnClose = null;
+    if (fn) { try { fn(); } catch (e) {} }
   }
 
   function openModal(opts) {
     closeModal();
+    modalOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
     var root = $('#modalRoot');
     var wrap = document.createElement('div');
     wrap.className = 'modal-overlay';
@@ -3477,9 +4506,20 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
     renderPlayerCue();
   }
 
+  function isPro() {
+    return state.plan === 'pro' || AUTH.planIsPro();
+  }
+
+  /* Real plan (from users/{uid}/billing/status) wins over the local demo switch. */
+  function planLabel() {
+    if (AUTH.planIsPro()) return t('plan.badgePro');
+    if (state.plan === 'pro') return t('plan.badgeDemo');
+    return t('plan.badgeFree');
+  }
+
   function renderQuota() {
     var used = Math.min(trCount(), FREE_LIMIT);
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     var pct = pro ? 100 : (used / FREE_LIMIT) * 100;
     $('#quotaFill').style.width = pct + '%';
     $('#pcQuotaFill').style.width = pct + '%';
@@ -3488,12 +4528,14 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
   }
 
   function renderPlan() {
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     var badge = $('#btnPlan');
     badge.classList.toggle('is-pro', pro);
-    $('#planBadgeText').textContent = pro ? t('plan.badgeDemo') : t('plan.badgeFree');
-    $('#pcBadge').textContent = pro ? t('plan.badgeDemo') : t('plan.badgeFree');
-    $('#pcPrice').textContent = pro ? '$9' : '$0';
+    badge.setAttribute('aria-label', t('auth.planLabel') + ': ' + planLabel());
+    badge.setAttribute('title', planLabel());
+    $('#planBadgeText').textContent = planLabel();
+    $('#pcBadge').textContent = planLabel();
+    $('#pcPrice').textContent = AUTH.planIsPro() || pro ? '$9' : '$0';
     $('#pcDesc').textContent = pro ? t('plan.proD') : t('plan.freeD');
     $('#pcCta').textContent = pro ? t('plan.active') : t('plan.upgrade');
     $('#glossaryCount').textContent = state.glossary.length;
@@ -3504,6 +4546,270 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
   function updateTranslationsCount() {
     renderQuota();
     renderPlan();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * account · cloud sync
+   * ------------------------------------------------------------------ */
+
+  var authModalOpen = false;
+  var prevAuthSnap = null;
+
+  function googleIcon() {
+    return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">' +
+      '<path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/>' +
+      '<path fill="#34A853" d="M12 22c2.7 0 4.9-.9 6.6-2.4l-3.2-2.5c-.9.6-2 .9-3.4.9a6 6 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/>' +
+      '<path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 8.9l3.3-2.5Z"/>' +
+      '<path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6A6 6 0 0 1 12 6Z"/></svg>';
+  }
+
+  function syncText(s) {
+    return t('auth.sync.' + (s || 'off'));
+  }
+
+  function shortEmail(email) {
+    var e = String(email || '');
+    return e.length > 18 ? e.slice(0, 17) + '…' : e;
+  }
+
+  function badgeText(s) {
+    if (s.status === 'signed-in') return t('auth.badge.signedIn');
+    if (!s.configured) return t('auth.notice.setup');
+    if (s.sdk === 'failed') return t('auth.notice.offline');
+    return t('auth.sync.off');
+  }
+
+  function renderAuth() {
+    var s = AUTH.state();
+    var btn = $('#btnAuth');
+    if (!btn) return;
+    var signed = s.status === 'signed-in' && !!s.user;
+    btn.classList.toggle('is-signed', signed);
+    $('#authAvatar').textContent = signed ? (s.user.initial || '☁') : '👤';
+    var label = $('#authBtnLabel');
+    if (signed) {
+      label.removeAttribute('data-i18n');
+      label.textContent = s.user.displayName || shortEmail(s.user.email);
+    } else {
+      label.setAttribute('data-i18n', 'auth.signIn');
+      label.textContent = t('auth.signIn');
+    }
+    btn.setAttribute('aria-label', signed
+      ? t('auth.account') + ' — ' + (s.user.email || s.user.displayName || '')
+      : t('auth.openAria'));
+    var dot = $('#authSyncDot');
+    dot.hidden = !(signed && s.sync !== 'off');
+    dot.className = 'auth-sync ' + (s.sync || 'off');
+    dot.setAttribute('title', syncText(s.sync));
+
+    $('#authMenuAvatar').textContent = signed ? (s.user.initial || '☁') : '☁';
+    $('#authMenuName').textContent = signed ? (s.user.displayName || s.user.email || '—') : '—';
+    var mail = $('#authMenuMail');
+    mail.textContent = signed && s.user.displayName ? (s.user.email || '') : '';
+    mail.hidden = !mail.textContent;
+    $('#authMenuPlan').textContent = planLabel();
+    $('#authMenuPlan').classList.toggle('is-pro', isPro());
+    $('#authMenuCredits').textContent = s.billing && s.billing.loaded ? String(s.billing.credits) : '—';
+    $('#authMenuSync').textContent = syncText(s.sync);
+    $('#authSyncNow').disabled = !signed || s.busy;
+    $('#authSignOut').disabled = !signed;
+  }
+
+  function authModalBody(s) {
+    var disabled = (!s.ready || s.busy) ? ' disabled' : '';
+    var notice = '';
+    if (!s.configured) {
+      notice = '<div class="auth-notice" id="authNotice"><strong>' + esc(t('auth.notice.setup')) + '</strong>' +
+        '<span>' + esc(t('auth.notice.setupHint')) + '</span></div>';
+    } else if (s.sdk === 'failed') {
+      notice = '<div class="auth-notice warn" id="authNotice"><strong>' + esc(t('auth.notice.offline')) + '</strong>' +
+        '<span>' + esc(t('auth.notice.offlineHint')) + '</span></div>';
+    }
+    return '<div class="auth-badge-row"><span class="auth-badge ' + (s.configured ? 'off' : 'setup') + '" id="authBadge">' +
+        esc(badgeText(s)) + '</span></div>' +
+      notice +
+      '<button type="button" class="auth-google" id="btnGoogle"' + disabled + '>' + googleIcon() +
+        '<span id="authGoogleLabel">' + esc(t('auth.google')) + '</span></button>' +
+      '<div class="auth-divider"><span>' + esc(t('auth.or')) + '</span></div>' +
+      '<div class="auth-form">' +
+        '<label class="form-row"><span>' + esc(t('auth.email')) + '</span>' +
+          '<input class="input" id="authEmail" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="you@example.com"' + disabled + '></label>' +
+        '<label class="form-row"><span>' + esc(t('auth.password')) + '</span>' +
+          '<input class="input" id="authPassword" type="password" autocomplete="current-password" placeholder="••••••••"' + disabled + '></label>' +
+        '<div class="auth-error" id="authError" role="alert" hidden></div>' +
+        '<button type="button" class="btn primary wide" id="btnEmailAuth"' + disabled + '>' +
+          esc(t(s.mode === 'signup' ? 'auth.signUp' : 'auth.signInEmail')) + '</button>' +
+      '</div>' +
+      '<div class="auth-links">' +
+        '<button type="button" class="link-btn" id="btnAuthMode"' + disabled + '>' +
+          esc(t(s.mode === 'signup' ? 'auth.toSignIn' : 'auth.toSignUp')) + '</button>' +
+        '<button type="button" class="link-btn" id="btnForgot"' + disabled + '>' + esc(t('auth.forgot')) + '</button>' +
+      '</div>' +
+      '<p class="auth-foot-note">' + esc(t('auth.guestNote')) + '</p>';
+  }
+
+  function syncAuthModal() {
+    if (!authModalOpen) return;
+    var m = $('.modal');
+    if (!m) return;
+    var s = AUTH.state();
+    var disabled = !s.ready || s.busy;
+    ['#btnGoogle', '#authEmail', '#authPassword', '#btnEmailAuth', '#btnAuthMode', '#btnForgot'].forEach(function (sel) {
+      var n = $(sel, m);
+      if (n) n.disabled = disabled;
+    });
+    var badge = $('#authBadge', m);
+    if (badge) { badge.className = 'auth-badge ' + (s.configured ? 'off' : 'setup'); badge.textContent = badgeText(s); }
+    var note = $('#authNotice', m);
+    if (note) {
+      note.hidden = !!s.configured && s.sdk !== 'failed';
+      note.className = 'auth-notice' + (s.configured ? ' warn' : '');
+    }
+    var g = $('#authGoogleLabel', m); if (g) g.textContent = t('auth.google');
+    var b = $('#btnEmailAuth', m); if (b) b.textContent = t(s.mode === 'signup' ? 'auth.signUp' : 'auth.signInEmail');
+    var md = $('#btnAuthMode', m); if (md) md.textContent = t(s.mode === 'signup' ? 'auth.toSignIn' : 'auth.toSignUp');
+    var pw = $('#authPassword', m);
+    if (pw) pw.setAttribute('autocomplete', s.mode === 'signup' ? 'new-password' : 'current-password');
+    var box = $('#authError', m);
+    if (box) { box.hidden = !s.error; box.textContent = s.error ? t(s.error) : ''; }
+  }
+
+  function mountAuth(m) {
+    var emailEl = $('#authEmail', m);
+    var passEl = $('#authPassword', m);
+    function submit() {
+      if (!AUTH.isConfigured()) { AUTH.setError('auth.err.setup'); return; }
+      AUTH.submitEmail(emailEl ? emailEl.value : '', passEl ? passEl.value : '');
+    }
+    $('#btnGoogle', m).addEventListener('click', function () { AUTH.signInGoogle(); });
+    $('#btnEmailAuth', m).addEventListener('click', submit);
+    [emailEl, passEl].forEach(function (n) {
+      if (!n) return;
+      n.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      });
+    });
+    $('#btnAuthMode', m).addEventListener('click', function () {
+      AUTH.setMode(AUTH.state().mode === 'signup' ? 'signin' : 'signup');
+    });
+    $('#btnForgot', m).addEventListener('click', function () {
+      var addr = String((emailEl && emailEl.value) || '').trim();
+      if (!AUTH.emailValid(addr)) { AUTH.setError('auth.err.email'); return; }
+      AUTH.resetPassword(addr).then(function (ok) {
+        if (ok) toast(t('auth.toast.resetSent'), 'good');
+      });
+    });
+    $('#authCloseBtn', m).addEventListener('click', closeModal);
+    syncAuthModal();
+  }
+
+  function openAuth() {
+    authModalOpen = true;
+    AUTH.setError('');
+    openModal({
+      title: t('auth.title'),
+      sub: t('auth.sub'),
+      body: authModalBody(AUTH.state()),
+      foot: '<button class="btn ghost" id="authCloseBtn">' + esc(t('common.close')) + '</button>',
+      onMount: mountAuth,
+      onClose: function () { authModalOpen = false; }
+    });
+    AUTH.init();
+  }
+
+  function toggleAuthMenu(force) {
+    var menu = $('#authMenu');
+    var open = typeof force === 'boolean' ? force : menu.hasAttribute('hidden');
+    if (open) menu.removeAttribute('hidden'); else menu.setAttribute('hidden', '');
+    $('#btnAuth').setAttribute('aria-expanded', String(open));
+  }
+
+  function onAuthChange(s) {
+    var prev = prevAuthSnap;
+    prevAuthSnap = s;
+    renderAuth();
+    renderPlan();
+    renderQuota();
+    if (authModalOpen) syncAuthModal();
+    if (!prev) return;
+    if (prev.status !== s.status) {
+      if (s.status === 'signed-in') {
+        if (authModalOpen) { authModalOpen = false; closeModal(); }
+        toast(t('auth.toast.signedIn'), 'good');
+      } else if (prev.status === 'signed-in') {
+        toast(t('auth.toast.signedOut'), 'warn');
+      }
+    }
+    if (s.sync === 'error' && prev.sync !== 'error') toast(t('auth.toast.syncError'), 'bad');
+  }
+
+  function manualSync() {
+    if (!AUTH.isSignedIn()) return;
+    AUTH.syncNow(true).then(function (ok) {
+      toast(t(ok ? 'auth.toast.synced' : 'auth.toast.syncError'), ok ? 'good' : 'bad');
+    });
+  }
+
+  /* ---- what the account stores: workspace state only (never the plan) ---- */
+
+  function readLocal() {
+    return {
+      glossary: { terms: state.glossary || [], updatedAt: state.glossaryUpdatedAt || '' },
+      session: state.doc ? {
+        doc: state.doc,
+        fileName: state.fileName,
+        target: state.target,
+        tone: state.tone,
+        engine: state.engine,
+        updatedAt: state.docUpdatedAt || ''
+      } : null,
+      ui: { lang: state.lang, theme: state.theme, updatedAt: state.uiUpdatedAt || '' }
+    };
+  }
+
+  function applyCloud(merged, meta) {
+    state.applyingCloud = true;
+    try {
+      var ui = merged && merged.ui;
+      if (ui) {
+        if (ui.theme && ui.theme !== state.theme) setTheme(ui.theme, { silent: true, noSave: true });
+        if (ui.lang && ui.lang !== state.lang && I.LANGS.some(function (l) { return l.code === ui.lang; })) {
+          setLang(ui.lang, { silent: true, noSave: true });
+        }
+        if (ui.updatedAt) state.uiUpdatedAt = ui.updatedAt;
+      }
+      var g = merged && merged.glossary;
+      if (g && g.terms) {
+        state.glossary = g.terms;
+        if (g.updatedAt) state.glossaryUpdatedAt = g.updatedAt;
+      }
+      var s = merged && merged.session;
+      if (s && s.doc) {
+        var incoming = signatureOf(s.doc, s.fileName);
+        if (incoming !== signatureOf(state.doc, state.fileName)) {
+          state.doc = s.doc;
+          state.fileName = s.fileName || '';
+          state.target = s.target || state.target;
+          state.tone = s.tone || state.tone;
+          state.engine = s.engine === 'api' ? 'api' : 'demo';
+          state.selected = {};
+          state.activeId = s.doc.cues && s.doc.cues.length ? s.doc.cues[0].id : null;
+          state.history = [];
+          state.docSig = incoming;
+        }
+        state.docUpdatedAt = s.updatedAt || state.docUpdatedAt;
+      }
+      renderAll();
+      persistLocal();
+      if (meta && meta.cloud && !meta.manual) {
+        toast(t('auth.toast.merged', {
+          cues: state.doc ? state.doc.cues.length : 0,
+          terms: state.glossary.length
+        }), 'good');
+      }
+    } finally {
+      state.applyingCloud = false;
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -3692,7 +4998,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
       if (!targets.length) { toast(t('toast.needSel'), 'warn'); return; }
     }
 
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     if (!pro) {
       var allowed = Math.max(0, FREE_LIMIT - trCount());
       if (allowed === 0) {
@@ -3740,7 +5046,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
     var p = state.api;
     var pr = C.buildPrompt(items.map(function (c) { return { text: c.text, voice: c.voice }; }), target, {
       tone: state.tone,
-      glossary: state.plan === 'pro' ? state.glossary : []
+      glossary: isPro() ? state.glossary : []
     });
     var signal = state.abort ? state.abort.signal : undefined;
 
@@ -3943,7 +5249,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
 
   function openExport() {
     if (!state.doc || !state.doc.cues.length) { toast(t('ed.empty'), 'warn'); return; }
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     var hasTr = trCount() > 0;
     if (!hasTr) exportState.mode = 'source';
     var un = state.doc.cues.filter(function (c) { return !trOf(c, state.target); }).length;
@@ -4001,7 +5307,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
           if (f) { exportState.format = f.dataset.format; refresh(); return; }
           var md = e.target.closest('[data-mode]');
           if (md) {
-            if (md.dataset.mode === 'bilingual' && state.plan !== 'pro') { openPricing(); return; }
+            if (md.dataset.mode === 'bilingual' && !isPro()) { openPricing(); return; }
             exportState.mode = md.dataset.mode; refresh(); return;
           }
           var or = e.target.closest('[data-order]');
@@ -4100,7 +5406,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
    * ------------------------------------------------------------------ */
 
   function openPricing() {
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     var body =
       '<div class="price-grid">' +
         '<div class="price-card">' +
@@ -4122,14 +5428,19 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
           '<button class="btn wide sm" id="priceCred">' + esc(t('plan.ctaCred')) + '</button>' +
         '</div>' +
       '</div>' +
-      '<p class="hint-text">' + esc(t('plan.demoNote')) + '</p>';
+      '<p class="hint-text">' + esc(t('plan.demoNote')) + '</p>' +
+      '<p class="hint-text">' + esc(t('plan.demoLocal')) + '</p>';
 
-    var foot = pro
+    var realPro = AUTH.planIsPro();
+    var foot = (pro && !realPro)
       ? '<span class="hint-text" style="margin-right:auto">' + esc(t('plan.active')) + '</span>' +
         '<button class="btn ghost" id="priceReset">' + esc(t('common.reset')) + '</button>'
-      : '<span class="hint-text" style="margin-right:auto">' + esc(t('plan.quota', { used: Math.min(trCount(), FREE_LIMIT), limit: FREE_LIMIT })) + '</span>' +
-        '<button class="btn ghost" id="priceClose">' + esc(t('common.close')) + '</button>' +
-        '<button class="btn primary" id="priceActivate">' + esc(t('plan.activate')) + '</button>';
+      : (realPro
+        ? '<span class="hint-text" style="margin-right:auto">' + esc(t('plan.badgePro')) + '</span>' +
+          '<button class="btn ghost" id="priceClose">' + esc(t('common.close')) + '</button>'
+        : '<span class="hint-text" style="margin-right:auto">' + esc(t('plan.quota', { used: Math.min(trCount(), FREE_LIMIT), limit: FREE_LIMIT })) + '</span>' +
+          '<button class="btn ghost" id="priceClose">' + esc(t('common.close')) + '</button>' +
+          '<button class="btn primary" id="priceActivate">' + esc(t('plan.activate')) + '</button>');
 
     openModal({
       title: t('plan.title'), sub: t('plan.sub'), body: body, foot: foot, wide: true,
@@ -4220,7 +5531,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
   }
 
   function openGlossary() {
-    if (state.plan !== 'pro') {
+    if (!isPro()) {
       openModal({
         title: t('gloss.title'), sub: t('gloss.desc'),
         body: '<p class="hint-text">' + esc(t('export.proOnly')) + '</p>',
@@ -4278,7 +5589,9 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
           if (inputs.length) inputs[inputs.length - 1].focus();
         });
         $('#glossDone', m).addEventListener('click', function () {
-          collect(); saveDoc(); renderPlan(); closeModal();
+          collect();
+          state.glossaryUpdatedAt = new Date().toISOString();
+          saveDoc(); renderPlan(); closeModal();
         });
       }
     });
@@ -4460,7 +5773,7 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
 
     loadKeys();
     var restored = loadSaved();
-    setTheme(savedTheme || 'dark');
+    setTheme(savedTheme || 'dark', { silent: true });
 
     populateTargets();
     populateUiLangs();
@@ -4474,6 +5787,30 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
     } else {
       // first visit: nothing loaded — keep the empty state clean
     }
+
+    // account · cloud sync (optional; guest mode needs nothing here)
+    AUTH.bind({ readLocal: readLocal, applyMerged: applyCloud });
+    AUTH.onChange(onAuthChange);
+    prevAuthSnap = AUTH.state();
+    renderAuth();
+    AUTH.boot();
+
+    $('#btnAuth').addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (AUTH.state().status === 'signed-in') toggleAuthMenu();
+      else openAuth();
+    });
+    $('#authSyncNow').addEventListener('click', function () {
+      toggleAuthMenu(false);
+      manualSync();
+    });
+    $('#authSignOut').addEventListener('click', function () {
+      toggleAuthMenu(false);
+      AUTH.signOut();
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('#authWrap')) toggleAuthMenu(false);
+    });
 
     // topbar
     $('#btnTheme').addEventListener('click', function () {
@@ -4660,7 +5997,10 @@ body.modal-open .toasts { top: 76px; bottom: auto; }
     openPricing: openPricing,
     buildFullExport: buildFullExport,
     renderAll: renderAll,
-    switchTab: switchTab
+    switchTab: switchTab,
+    openAuth: openAuth,
+    isPro: isPro,
+    auth: AUTH
   };
 })();
 </script>

@@ -16,6 +16,7 @@ PARTS = {
     '@@STYLES@@': 'styles.css',
     '@@CORE@@': 'core.js',
     '@@I18N@@': 'i18n.js',
+    '@@AUTH@@': 'auth.js',
     '@@UI@@': 'ui.js',
 }
 

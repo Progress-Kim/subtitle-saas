@@ -6,6 +6,7 @@
 
   var C = window.SubCore;
   var I = window.SubI18n;
+  var AUTH = window.SubAuth;
   var esc = C.escapeHtml;
 
   var LS_DOC = 'cuelingo.v1';
@@ -33,7 +34,12 @@
     cleanOpts: { spaces: true, brackets: false, speaker: false, empty: true, fixDur: false },
     history: [],
     translating: false,
-    abort: null
+    abort: null,
+    docSig: '',
+    docUpdatedAt: '',
+    glossaryUpdatedAt: '',
+    uiUpdatedAt: '',
+    applyingCloud: false
   };
 
   /* ------------------------------------------------------------------ *
@@ -96,9 +102,15 @@
    * ------------------------------------------------------------------ */
 
   var saveDoc = debounce(function () {
+    touchDoc();
+    persistLocal();
+    AUTH.queueSync();
+  }, 600);
+
+  function persistLocal() {
     try {
       localStorage.setItem(LS_DOC, JSON.stringify({
-        v: 1,
+        v: 2,
         doc: state.doc,
         fileName: state.fileName,
         target: state.target,
@@ -107,10 +119,33 @@
         plan: state.plan,
         glossary: state.glossary,
         lang: state.lang,
-        theme: state.theme
+        theme: state.theme,
+        docUpdatedAt: state.docUpdatedAt,
+        glossaryUpdatedAt: state.glossaryUpdatedAt,
+        uiUpdatedAt: state.uiUpdatedAt
       }));
     } catch (e) { /* storage full or blocked */ }
-  }, 600);
+  }
+
+  /* Cheap signature of the editing work — a changed signature is what counts as
+     "this device edited the session", so a theme toggle never looks newer. */
+  function signatureOf(doc, fileName) {
+    if (!doc || !doc.cues) return '';
+    var parts = [doc.format || '', fileName || ''];
+    for (var i = 0; i < doc.cues.length; i++) {
+      var c = doc.cues[i];
+      parts.push(c.id, c.start, c.end, c.text, JSON.stringify(c.translations || {}));
+    }
+    return parts.join('\u0001');
+  }
+
+  function touchDoc() {
+    var sig = signatureOf(state.doc, state.fileName);
+    if (sig !== state.docSig) {
+      state.docSig = sig;
+      if (!state.applyingCloud) state.docUpdatedAt = new Date().toISOString();
+    }
+  }
 
   function loadSaved() {
     var raw;
@@ -128,6 +163,10 @@
       state.glossary = Array.isArray(s.glossary) ? s.glossary : [];
       state.lang = s.lang || state.lang;
       state.theme = s.theme || state.theme;
+      state.docUpdatedAt = s.docUpdatedAt || '';
+      state.glossaryUpdatedAt = s.glossaryUpdatedAt || '';
+      state.uiUpdatedAt = s.uiUpdatedAt || '';
+      state.docSig = signatureOf(state.doc, state.fileName);
       return true;
     } catch (e) { return false; }
   }
@@ -161,6 +200,7 @@
       else n.textContent = txt;
     });
     $$('[data-i18n-ph]').forEach(function (n) { n.placeholder = t(n.getAttribute('data-i18n-ph')); });
+    $$('[data-i18n-aria]').forEach(function (n) { n.setAttribute('aria-label', t(n.getAttribute('data-i18n-aria'))); });
     document.title = 'CueLingo — ' + t('app.tagline');
     $('#uiLangLabel').textContent = uiLangName();
     $('#btnTranslateLabel').textContent = selectedIds().length ? t('act.translate') : t('act.translateAll');
@@ -169,21 +209,25 @@
     $('#keyDot').classList.toggle('on', !!state.apiKey);
     renderPlan();
     renderQuota();
+    renderAuth();
+    if (authModalOpen) syncAuthModal();
   }
 
-  function setTheme(theme) {
+  function setTheme(theme, opts) {
     state.theme = theme;
     document.documentElement.setAttribute('data-theme', theme);
     try { localStorage.setItem('cuelingo.theme', theme); } catch (e) {}
-    saveDoc();
+    if (!opts || !opts.silent) state.uiUpdatedAt = new Date().toISOString();
+    if (!opts || !opts.noSave) saveDoc();
   }
 
-  function setLang(code) {
+  function setLang(code, opts) {
     state.lang = code;
     try { localStorage.setItem('cuelingo.lang', code); } catch (e) {}
+    if (!opts || !opts.silent) state.uiUpdatedAt = new Date().toISOString();
     applyI18n();
     renderAll();
-    saveDoc();
+    if (!opts || !opts.noSave) saveDoc();
   }
 
   /* ------------------------------------------------------------------ *
@@ -209,16 +253,21 @@
    * ------------------------------------------------------------------ */
 
   var modalEl = null;
+  var modalOnClose = null;
 
   function closeModal() {
     var root = $('#modalRoot');
     if (root) root.innerHTML = '';
     modalEl = null;
     document.body.classList.remove('modal-open');
+    var fn = modalOnClose;
+    modalOnClose = null;
+    if (fn) { try { fn(); } catch (e) {} }
   }
 
   function openModal(opts) {
     closeModal();
+    modalOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
     var root = $('#modalRoot');
     var wrap = document.createElement('div');
     wrap.className = 'modal-overlay';
@@ -532,9 +581,20 @@
     renderPlayerCue();
   }
 
+  function isPro() {
+    return state.plan === 'pro' || AUTH.planIsPro();
+  }
+
+  /* Real plan (from users/{uid}/billing/status) wins over the local demo switch. */
+  function planLabel() {
+    if (AUTH.planIsPro()) return t('plan.badgePro');
+    if (state.plan === 'pro') return t('plan.badgeDemo');
+    return t('plan.badgeFree');
+  }
+
   function renderQuota() {
     var used = Math.min(trCount(), FREE_LIMIT);
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     var pct = pro ? 100 : (used / FREE_LIMIT) * 100;
     $('#quotaFill').style.width = pct + '%';
     $('#pcQuotaFill').style.width = pct + '%';
@@ -543,12 +603,14 @@
   }
 
   function renderPlan() {
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     var badge = $('#btnPlan');
     badge.classList.toggle('is-pro', pro);
-    $('#planBadgeText').textContent = pro ? t('plan.badgeDemo') : t('plan.badgeFree');
-    $('#pcBadge').textContent = pro ? t('plan.badgeDemo') : t('plan.badgeFree');
-    $('#pcPrice').textContent = pro ? '$9' : '$0';
+    badge.setAttribute('aria-label', t('auth.planLabel') + ': ' + planLabel());
+    badge.setAttribute('title', planLabel());
+    $('#planBadgeText').textContent = planLabel();
+    $('#pcBadge').textContent = planLabel();
+    $('#pcPrice').textContent = AUTH.planIsPro() || pro ? '$9' : '$0';
     $('#pcDesc').textContent = pro ? t('plan.proD') : t('plan.freeD');
     $('#pcCta').textContent = pro ? t('plan.active') : t('plan.upgrade');
     $('#glossaryCount').textContent = state.glossary.length;
@@ -559,6 +621,270 @@
   function updateTranslationsCount() {
     renderQuota();
     renderPlan();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * account · cloud sync
+   * ------------------------------------------------------------------ */
+
+  var authModalOpen = false;
+  var prevAuthSnap = null;
+
+  function googleIcon() {
+    return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">' +
+      '<path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/>' +
+      '<path fill="#34A853" d="M12 22c2.7 0 4.9-.9 6.6-2.4l-3.2-2.5c-.9.6-2 .9-3.4.9a6 6 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/>' +
+      '<path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 8.9l3.3-2.5Z"/>' +
+      '<path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.9 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6A6 6 0 0 1 12 6Z"/></svg>';
+  }
+
+  function syncText(s) {
+    return t('auth.sync.' + (s || 'off'));
+  }
+
+  function shortEmail(email) {
+    var e = String(email || '');
+    return e.length > 18 ? e.slice(0, 17) + '…' : e;
+  }
+
+  function badgeText(s) {
+    if (s.status === 'signed-in') return t('auth.badge.signedIn');
+    if (!s.configured) return t('auth.notice.setup');
+    if (s.sdk === 'failed') return t('auth.notice.offline');
+    return t('auth.sync.off');
+  }
+
+  function renderAuth() {
+    var s = AUTH.state();
+    var btn = $('#btnAuth');
+    if (!btn) return;
+    var signed = s.status === 'signed-in' && !!s.user;
+    btn.classList.toggle('is-signed', signed);
+    $('#authAvatar').textContent = signed ? (s.user.initial || '☁') : '👤';
+    var label = $('#authBtnLabel');
+    if (signed) {
+      label.removeAttribute('data-i18n');
+      label.textContent = s.user.displayName || shortEmail(s.user.email);
+    } else {
+      label.setAttribute('data-i18n', 'auth.signIn');
+      label.textContent = t('auth.signIn');
+    }
+    btn.setAttribute('aria-label', signed
+      ? t('auth.account') + ' — ' + (s.user.email || s.user.displayName || '')
+      : t('auth.openAria'));
+    var dot = $('#authSyncDot');
+    dot.hidden = !(signed && s.sync !== 'off');
+    dot.className = 'auth-sync ' + (s.sync || 'off');
+    dot.setAttribute('title', syncText(s.sync));
+
+    $('#authMenuAvatar').textContent = signed ? (s.user.initial || '☁') : '☁';
+    $('#authMenuName').textContent = signed ? (s.user.displayName || s.user.email || '—') : '—';
+    var mail = $('#authMenuMail');
+    mail.textContent = signed && s.user.displayName ? (s.user.email || '') : '';
+    mail.hidden = !mail.textContent;
+    $('#authMenuPlan').textContent = planLabel();
+    $('#authMenuPlan').classList.toggle('is-pro', isPro());
+    $('#authMenuCredits').textContent = s.billing && s.billing.loaded ? String(s.billing.credits) : '—';
+    $('#authMenuSync').textContent = syncText(s.sync);
+    $('#authSyncNow').disabled = !signed || s.busy;
+    $('#authSignOut').disabled = !signed;
+  }
+
+  function authModalBody(s) {
+    var disabled = (!s.ready || s.busy) ? ' disabled' : '';
+    var notice = '';
+    if (!s.configured) {
+      notice = '<div class="auth-notice" id="authNotice"><strong>' + esc(t('auth.notice.setup')) + '</strong>' +
+        '<span>' + esc(t('auth.notice.setupHint')) + '</span></div>';
+    } else if (s.sdk === 'failed') {
+      notice = '<div class="auth-notice warn" id="authNotice"><strong>' + esc(t('auth.notice.offline')) + '</strong>' +
+        '<span>' + esc(t('auth.notice.offlineHint')) + '</span></div>';
+    }
+    return '<div class="auth-badge-row"><span class="auth-badge ' + (s.configured ? 'off' : 'setup') + '" id="authBadge">' +
+        esc(badgeText(s)) + '</span></div>' +
+      notice +
+      '<button type="button" class="auth-google" id="btnGoogle"' + disabled + '>' + googleIcon() +
+        '<span id="authGoogleLabel">' + esc(t('auth.google')) + '</span></button>' +
+      '<div class="auth-divider"><span>' + esc(t('auth.or')) + '</span></div>' +
+      '<div class="auth-form">' +
+        '<label class="form-row"><span>' + esc(t('auth.email')) + '</span>' +
+          '<input class="input" id="authEmail" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="you@example.com"' + disabled + '></label>' +
+        '<label class="form-row"><span>' + esc(t('auth.password')) + '</span>' +
+          '<input class="input" id="authPassword" type="password" autocomplete="current-password" placeholder="••••••••"' + disabled + '></label>' +
+        '<div class="auth-error" id="authError" role="alert" hidden></div>' +
+        '<button type="button" class="btn primary wide" id="btnEmailAuth"' + disabled + '>' +
+          esc(t(s.mode === 'signup' ? 'auth.signUp' : 'auth.signInEmail')) + '</button>' +
+      '</div>' +
+      '<div class="auth-links">' +
+        '<button type="button" class="link-btn" id="btnAuthMode"' + disabled + '>' +
+          esc(t(s.mode === 'signup' ? 'auth.toSignIn' : 'auth.toSignUp')) + '</button>' +
+        '<button type="button" class="link-btn" id="btnForgot"' + disabled + '>' + esc(t('auth.forgot')) + '</button>' +
+      '</div>' +
+      '<p class="auth-foot-note">' + esc(t('auth.guestNote')) + '</p>';
+  }
+
+  function syncAuthModal() {
+    if (!authModalOpen) return;
+    var m = $('.modal');
+    if (!m) return;
+    var s = AUTH.state();
+    var disabled = !s.ready || s.busy;
+    ['#btnGoogle', '#authEmail', '#authPassword', '#btnEmailAuth', '#btnAuthMode', '#btnForgot'].forEach(function (sel) {
+      var n = $(sel, m);
+      if (n) n.disabled = disabled;
+    });
+    var badge = $('#authBadge', m);
+    if (badge) { badge.className = 'auth-badge ' + (s.configured ? 'off' : 'setup'); badge.textContent = badgeText(s); }
+    var note = $('#authNotice', m);
+    if (note) {
+      note.hidden = !!s.configured && s.sdk !== 'failed';
+      note.className = 'auth-notice' + (s.configured ? ' warn' : '');
+    }
+    var g = $('#authGoogleLabel', m); if (g) g.textContent = t('auth.google');
+    var b = $('#btnEmailAuth', m); if (b) b.textContent = t(s.mode === 'signup' ? 'auth.signUp' : 'auth.signInEmail');
+    var md = $('#btnAuthMode', m); if (md) md.textContent = t(s.mode === 'signup' ? 'auth.toSignIn' : 'auth.toSignUp');
+    var pw = $('#authPassword', m);
+    if (pw) pw.setAttribute('autocomplete', s.mode === 'signup' ? 'new-password' : 'current-password');
+    var box = $('#authError', m);
+    if (box) { box.hidden = !s.error; box.textContent = s.error ? t(s.error) : ''; }
+  }
+
+  function mountAuth(m) {
+    var emailEl = $('#authEmail', m);
+    var passEl = $('#authPassword', m);
+    function submit() {
+      if (!AUTH.isConfigured()) { AUTH.setError('auth.err.setup'); return; }
+      AUTH.submitEmail(emailEl ? emailEl.value : '', passEl ? passEl.value : '');
+    }
+    $('#btnGoogle', m).addEventListener('click', function () { AUTH.signInGoogle(); });
+    $('#btnEmailAuth', m).addEventListener('click', submit);
+    [emailEl, passEl].forEach(function (n) {
+      if (!n) return;
+      n.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      });
+    });
+    $('#btnAuthMode', m).addEventListener('click', function () {
+      AUTH.setMode(AUTH.state().mode === 'signup' ? 'signin' : 'signup');
+    });
+    $('#btnForgot', m).addEventListener('click', function () {
+      var addr = String((emailEl && emailEl.value) || '').trim();
+      if (!AUTH.emailValid(addr)) { AUTH.setError('auth.err.email'); return; }
+      AUTH.resetPassword(addr).then(function (ok) {
+        if (ok) toast(t('auth.toast.resetSent'), 'good');
+      });
+    });
+    $('#authCloseBtn', m).addEventListener('click', closeModal);
+    syncAuthModal();
+  }
+
+  function openAuth() {
+    authModalOpen = true;
+    AUTH.setError('');
+    openModal({
+      title: t('auth.title'),
+      sub: t('auth.sub'),
+      body: authModalBody(AUTH.state()),
+      foot: '<button class="btn ghost" id="authCloseBtn">' + esc(t('common.close')) + '</button>',
+      onMount: mountAuth,
+      onClose: function () { authModalOpen = false; }
+    });
+    AUTH.init();
+  }
+
+  function toggleAuthMenu(force) {
+    var menu = $('#authMenu');
+    var open = typeof force === 'boolean' ? force : menu.hasAttribute('hidden');
+    if (open) menu.removeAttribute('hidden'); else menu.setAttribute('hidden', '');
+    $('#btnAuth').setAttribute('aria-expanded', String(open));
+  }
+
+  function onAuthChange(s) {
+    var prev = prevAuthSnap;
+    prevAuthSnap = s;
+    renderAuth();
+    renderPlan();
+    renderQuota();
+    if (authModalOpen) syncAuthModal();
+    if (!prev) return;
+    if (prev.status !== s.status) {
+      if (s.status === 'signed-in') {
+        if (authModalOpen) { authModalOpen = false; closeModal(); }
+        toast(t('auth.toast.signedIn'), 'good');
+      } else if (prev.status === 'signed-in') {
+        toast(t('auth.toast.signedOut'), 'warn');
+      }
+    }
+    if (s.sync === 'error' && prev.sync !== 'error') toast(t('auth.toast.syncError'), 'bad');
+  }
+
+  function manualSync() {
+    if (!AUTH.isSignedIn()) return;
+    AUTH.syncNow(true).then(function (ok) {
+      toast(t(ok ? 'auth.toast.synced' : 'auth.toast.syncError'), ok ? 'good' : 'bad');
+    });
+  }
+
+  /* ---- what the account stores: workspace state only (never the plan) ---- */
+
+  function readLocal() {
+    return {
+      glossary: { terms: state.glossary || [], updatedAt: state.glossaryUpdatedAt || '' },
+      session: state.doc ? {
+        doc: state.doc,
+        fileName: state.fileName,
+        target: state.target,
+        tone: state.tone,
+        engine: state.engine,
+        updatedAt: state.docUpdatedAt || ''
+      } : null,
+      ui: { lang: state.lang, theme: state.theme, updatedAt: state.uiUpdatedAt || '' }
+    };
+  }
+
+  function applyCloud(merged, meta) {
+    state.applyingCloud = true;
+    try {
+      var ui = merged && merged.ui;
+      if (ui) {
+        if (ui.theme && ui.theme !== state.theme) setTheme(ui.theme, { silent: true, noSave: true });
+        if (ui.lang && ui.lang !== state.lang && I.LANGS.some(function (l) { return l.code === ui.lang; })) {
+          setLang(ui.lang, { silent: true, noSave: true });
+        }
+        if (ui.updatedAt) state.uiUpdatedAt = ui.updatedAt;
+      }
+      var g = merged && merged.glossary;
+      if (g && g.terms) {
+        state.glossary = g.terms;
+        if (g.updatedAt) state.glossaryUpdatedAt = g.updatedAt;
+      }
+      var s = merged && merged.session;
+      if (s && s.doc) {
+        var incoming = signatureOf(s.doc, s.fileName);
+        if (incoming !== signatureOf(state.doc, state.fileName)) {
+          state.doc = s.doc;
+          state.fileName = s.fileName || '';
+          state.target = s.target || state.target;
+          state.tone = s.tone || state.tone;
+          state.engine = s.engine === 'api' ? 'api' : 'demo';
+          state.selected = {};
+          state.activeId = s.doc.cues && s.doc.cues.length ? s.doc.cues[0].id : null;
+          state.history = [];
+          state.docSig = incoming;
+        }
+        state.docUpdatedAt = s.updatedAt || state.docUpdatedAt;
+      }
+      renderAll();
+      persistLocal();
+      if (meta && meta.cloud && !meta.manual) {
+        toast(t('auth.toast.merged', {
+          cues: state.doc ? state.doc.cues.length : 0,
+          terms: state.glossary.length
+        }), 'good');
+      }
+    } finally {
+      state.applyingCloud = false;
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -747,7 +1073,7 @@
       if (!targets.length) { toast(t('toast.needSel'), 'warn'); return; }
     }
 
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     if (!pro) {
       var allowed = Math.max(0, FREE_LIMIT - trCount());
       if (allowed === 0) {
@@ -795,7 +1121,7 @@
     var p = state.api;
     var pr = C.buildPrompt(items.map(function (c) { return { text: c.text, voice: c.voice }; }), target, {
       tone: state.tone,
-      glossary: state.plan === 'pro' ? state.glossary : []
+      glossary: isPro() ? state.glossary : []
     });
     var signal = state.abort ? state.abort.signal : undefined;
 
@@ -998,7 +1324,7 @@
 
   function openExport() {
     if (!state.doc || !state.doc.cues.length) { toast(t('ed.empty'), 'warn'); return; }
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     var hasTr = trCount() > 0;
     if (!hasTr) exportState.mode = 'source';
     var un = state.doc.cues.filter(function (c) { return !trOf(c, state.target); }).length;
@@ -1056,7 +1382,7 @@
           if (f) { exportState.format = f.dataset.format; refresh(); return; }
           var md = e.target.closest('[data-mode]');
           if (md) {
-            if (md.dataset.mode === 'bilingual' && state.plan !== 'pro') { openPricing(); return; }
+            if (md.dataset.mode === 'bilingual' && !isPro()) { openPricing(); return; }
             exportState.mode = md.dataset.mode; refresh(); return;
           }
           var or = e.target.closest('[data-order]');
@@ -1155,7 +1481,7 @@
    * ------------------------------------------------------------------ */
 
   function openPricing() {
-    var pro = state.plan === 'pro';
+    var pro = isPro();
     var body =
       '<div class="price-grid">' +
         '<div class="price-card">' +
@@ -1177,14 +1503,19 @@
           '<button class="btn wide sm" id="priceCred">' + esc(t('plan.ctaCred')) + '</button>' +
         '</div>' +
       '</div>' +
-      '<p class="hint-text">' + esc(t('plan.demoNote')) + '</p>';
+      '<p class="hint-text">' + esc(t('plan.demoNote')) + '</p>' +
+      '<p class="hint-text">' + esc(t('plan.demoLocal')) + '</p>';
 
-    var foot = pro
+    var realPro = AUTH.planIsPro();
+    var foot = (pro && !realPro)
       ? '<span class="hint-text" style="margin-right:auto">' + esc(t('plan.active')) + '</span>' +
         '<button class="btn ghost" id="priceReset">' + esc(t('common.reset')) + '</button>'
-      : '<span class="hint-text" style="margin-right:auto">' + esc(t('plan.quota', { used: Math.min(trCount(), FREE_LIMIT), limit: FREE_LIMIT })) + '</span>' +
-        '<button class="btn ghost" id="priceClose">' + esc(t('common.close')) + '</button>' +
-        '<button class="btn primary" id="priceActivate">' + esc(t('plan.activate')) + '</button>';
+      : (realPro
+        ? '<span class="hint-text" style="margin-right:auto">' + esc(t('plan.badgePro')) + '</span>' +
+          '<button class="btn ghost" id="priceClose">' + esc(t('common.close')) + '</button>'
+        : '<span class="hint-text" style="margin-right:auto">' + esc(t('plan.quota', { used: Math.min(trCount(), FREE_LIMIT), limit: FREE_LIMIT })) + '</span>' +
+          '<button class="btn ghost" id="priceClose">' + esc(t('common.close')) + '</button>' +
+          '<button class="btn primary" id="priceActivate">' + esc(t('plan.activate')) + '</button>');
 
     openModal({
       title: t('plan.title'), sub: t('plan.sub'), body: body, foot: foot, wide: true,
@@ -1275,7 +1606,7 @@
   }
 
   function openGlossary() {
-    if (state.plan !== 'pro') {
+    if (!isPro()) {
       openModal({
         title: t('gloss.title'), sub: t('gloss.desc'),
         body: '<p class="hint-text">' + esc(t('export.proOnly')) + '</p>',
@@ -1333,7 +1664,9 @@
           if (inputs.length) inputs[inputs.length - 1].focus();
         });
         $('#glossDone', m).addEventListener('click', function () {
-          collect(); saveDoc(); renderPlan(); closeModal();
+          collect();
+          state.glossaryUpdatedAt = new Date().toISOString();
+          saveDoc(); renderPlan(); closeModal();
         });
       }
     });
@@ -1515,7 +1848,7 @@
 
     loadKeys();
     var restored = loadSaved();
-    setTheme(savedTheme || 'dark');
+    setTheme(savedTheme || 'dark', { silent: true });
 
     populateTargets();
     populateUiLangs();
@@ -1529,6 +1862,30 @@
     } else {
       // first visit: nothing loaded — keep the empty state clean
     }
+
+    // account · cloud sync (optional; guest mode needs nothing here)
+    AUTH.bind({ readLocal: readLocal, applyMerged: applyCloud });
+    AUTH.onChange(onAuthChange);
+    prevAuthSnap = AUTH.state();
+    renderAuth();
+    AUTH.boot();
+
+    $('#btnAuth').addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (AUTH.state().status === 'signed-in') toggleAuthMenu();
+      else openAuth();
+    });
+    $('#authSyncNow').addEventListener('click', function () {
+      toggleAuthMenu(false);
+      manualSync();
+    });
+    $('#authSignOut').addEventListener('click', function () {
+      toggleAuthMenu(false);
+      AUTH.signOut();
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('#authWrap')) toggleAuthMenu(false);
+    });
 
     // topbar
     $('#btnTheme').addEventListener('click', function () {
@@ -1715,6 +2072,9 @@
     openPricing: openPricing,
     buildFullExport: buildFullExport,
     renderAll: renderAll,
-    switchTab: switchTab
+    switchTab: switchTab,
+    openAuth: openAuth,
+    isPro: isPro,
+    auth: AUTH
   };
 })();

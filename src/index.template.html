@@ -2,6 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.openai.com https://generativelanguage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com https://*.googleapis.com https://*.firebaseio.com; frame-src https://*.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CueLingo — Timestamp-safe subtitle translation studio</title>
 <meta name="description" content="Translate SRT, VTT, ASS and SBV subtitles without breaking a single timestamp. Bilingual exports, time shifting, cue QC and 16 target languages — all in your browser.">
@@ -45,6 +46,24 @@
         <span id="uiLangLabel">EN</span>
       </button>
       <div class="menu" id="uiLangMenu" role="menu" hidden></div>
+    </div>
+    <div class="menu-wrap" id="authWrap">
+      <button type="button" class="pill auth-pill" id="btnAuth" aria-haspopup="true" aria-expanded="false" aria-label="Account and cloud sync" data-i18n-aria="auth.openAria">
+        <span class="auth-avatar" id="authAvatar" aria-hidden="true">👤</span>
+        <span class="auth-label" id="authBtnLabel" data-i18n="auth.signIn">Sign in</span>
+        <span class="auth-sync" id="authSyncDot" hidden aria-hidden="true"></span>
+      </button>
+      <div class="menu auth-menu" id="authMenu" role="menu" hidden>
+        <div class="am-head">
+          <span class="auth-avatar lg" id="authMenuAvatar" aria-hidden="true">☁</span>
+          <div class="am-who"><strong id="authMenuName">—</strong><em id="authMenuMail" hidden></em></div>
+        </div>
+        <div class="am-row"><span data-i18n="auth.planLabel">Plan</span><b id="authMenuPlan">—</b></div>
+        <div class="am-row"><span data-i18n="auth.creditsLabel">Credits</span><b id="authMenuCredits">—</b></div>
+        <div class="am-row"><span data-i18n="auth.sync">Sync</span><b id="authMenuSync">—</b></div>
+        <button type="button" id="authSyncNow" role="menuitem" data-i18n="auth.syncNow">Sync now</button>
+        <button type="button" id="authSignOut" role="menuitem" data-i18n="auth.signOut">Sign out</button>
+      </div>
     </div>
     <button type="button" class="icon-btn" id="btnTheme" title="Theme" aria-label="Theme">
       <svg class="ico-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -314,6 +333,7 @@
 
 <script>@@CORE@@</script>
 <script>@@I18N@@</script>
+<script>@@AUTH@@</script>
 <script>@@UI@@</script>
 </body>
 </html>
