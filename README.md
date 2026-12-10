@@ -3,7 +3,7 @@
 > **한 줄 요약** — SRT · VTT · ASS · SBV 자막을 브라우저에서 바로 번역하고, 원문·번역을 나란히 고치고, 이중 자막으로 내보내는 1단계 Micro‑SaaS MVP입니다. 서버·계정 없이 `index.html` 하나로 동작하며, AI 번역만 BYOK(OpenAI/Gemini)로 호출합니다.
 
 - 데모: `index.html`을 열면 바로 사용할 수 있습니다 (샘플 자막 3종 포함). 또는 **https://progress-kim.github.io/subtitle-saas/** 에서 바로 써볼 수 있습니다.
-- 배포: 정적 호스팅(GitHub Pages, Cloudflare Pages, Netlify)에 그대로 올리면 됩니다. 현재 GitHub Pages에 배포되어 있습니다.
+- 배포: 정적 호스팅(GitHub Pages, Cloudflare Pages, Netlify)에 그대로 올리면 됩니다. GitHub Pages 배포 준비는 끝나 있고, 저장소 **Settings → Pages**에서 Source를 `main` / `/`로 한 번 지정하면 <https://progress-kim.github.io/subtitle-saas/> 에서 열립니다.
 - 결제: 이 MVP에는 결제가 연결되어 있지 않습니다. 요금제 화면에서 **데모 Pro**를 켜면 모든 Pro 기능을 무료로 써볼 수 있고, 실제 결제는 일어나지 않습니다.
 
 ---
@@ -42,6 +42,8 @@ opening the file directly with `file://` also works in most browsers.
 
 **Live (GitHub Pages)** — <https://progress-kim.github.io/subtitle-saas/>
 (repository: <https://github.com/Progress-Kim/subtitle-saas>, `main` branch, `/` root).
+One-time setup: repository **Settings → Pages → Source: Deploy from a branch → `main` / `/` → Save**.
+Every push to `main` then repubishes the site in about a minute.
 `robots.txt` and `sitemap.xml` point at that URL, and the bundled `index.html`
 carries the matching `<link rel="canonical">` and `og:url`.
 
