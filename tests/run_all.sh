@@ -11,6 +11,8 @@ echo "== build =="
 python3 build.py --check || fail=1
 echo "== engine =="
 python3 tests/run_core.py || fail=1
+echo "== worker =="
+python3 tests/run_worker.py || fail=1
 echo "== auth =="
 python3 tests/run_auth.py || fail=1
 echo "== rules =="

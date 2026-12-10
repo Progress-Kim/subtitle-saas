@@ -126,6 +126,16 @@
     'opt.engine': ['Engine', '엔진', 'エンジン', '引擎', 'Motor', 'Moteur', 'Engine'],
     'opt.demo': ['Demo', '데모', 'デモ', '演示', 'Demo', 'Démo', 'Demo'],
     'opt.api': ['API key', 'API 키', 'APIキー', 'API 密钥', 'Clave API', 'Clé API', 'API-Schlüssel'],
+    'opt.cloud': ['Cloud AI', '클라우드 AI', 'クラウド AI', '云端 AI', 'IA en la nube', 'IA cloud', 'Cloud-KI'],
+    'opt.cloudNote': [
+      'Server-side AI with your account credits — no API key in the browser.',
+      '서버에서 도는 AI를 계정 크레딧으로 씁니다. 브라우저에 API 키를 두지 않습니다.',
+      'サーバー側の AI をアカウントのクレジットで利用。ブラウザに API キーは不要です。',
+      '由服务器调用 AI，使用账户点数，浏览器中无需 API 密钥。',
+      'IA en el servidor con los créditos de tu cuenta, sin clave API en el navegador.',
+      'IA côté serveur avec les crédits de votre compte, sans clé API dans le navigateur.',
+      'KI auf dem Server mit deinem Konto-Guthaben – kein API-Schlüssel im Browser.'
+    ],
     'opt.demoNote': [
       'Demo mode translates the bundled sample files in all 6 languages. Add your own OpenAI or Gemini key to translate any file.',
       '데모 모드는 내장 샘플 파일을 6개 언어로 번역합니다. 원하는 파일을 번역하려면 OpenAI 또는 Gemini 키를 넣으세요.',
@@ -245,6 +255,7 @@
     'plan.active': ['Demo Pro is active', '데모 Pro 활성화됨', 'デモ Pro 有効', '演示 Pro 已启用', 'Pro demo activo', 'Pro démo actif', 'Demo-Pro aktiv'],
     'plan.quota': ['{used}/{limit} free cues used', '무료 큐 {used}/{limit} 사용', '無料 {used}/{limit} 使用', '免费额度 {used}/{limit}', '{used}/{limit} diálogos gratis', '{used}/{limit} répliques gratuites', '{used}/{limit} Gratis-Zeilen'],
     'plan.quotaFull': ['Free preview reached — demo Pro unlocks the full file.', '무료 한도에 도달했습니다. 데모 Pro로 전체 파일을 열 수 있습니다.', '無料枠に達しました。デモ Pro で全体を翻訳できます。', '免费额度已用完，演示 Pro 可解锁整份文件。', 'Límite gratuito alcanzado: Pro demo abre el archivo completo.', 'Limite gratuite atteinte : Pro démo ouvre tout le fichier.', 'Gratis-Limit erreicht – Demo-Pro öffnet die ganze Datei.'],
+    'plan.creditsLeft': ['{n} credits left', '크레딧 {n}개 남음', 'クレジット残り {n}', '剩余 {n} 点', '{n} créditos restantes', '{n} crédits restants', '{n} Guthaben übrig'],
 
     'key.title': ['Connect an AI translator', 'AI 번역기 연결', 'AI 翻訳を接続', '连接 AI 翻译', 'Conectar un traductor IA', 'Connecter une IA', 'KI-Übersetzer verbinden'],
     'key.provider': ['Provider', '제공사', 'プロバイダー', '服务商', 'Proveedor', 'Fournisseur', 'Anbieter'],
@@ -276,6 +287,11 @@
     'toast.quota': ['Free preview covers the first {n} cues — demo Pro unlocks the rest', '무료 미리보기는 처음 {n}큐까지입니다. 데모 Pro로 나머지를 여세요', '無料プレビューは最初の {n} 件まで。デモ Pro で解除', '免费预览仅前 {n} 条，演示 Pro 可解锁', 'La vista gratuita cubre {n} diálogos; Pro demo abre el resto', 'L’aperçu gratuit couvre {n} répliques ; Pro démo ouvre le reste', 'Gratis-Vorschau: {n} Zeilen – Demo-Pro öffnet den Rest'],
     'toast.needKey': ['Add an API key, or switch back to demo mode', 'API 키를 넣거나 데모 모드로 돌아가세요', 'API キーを追加するか、デモに戻してください', '请添加 API 密钥或切回演示模式', 'Añade una clave API o vuelve al modo demo', 'Ajoutez une clé API ou revenez en mode démo', 'API-Schlüssel hinzufügen oder Demo-Modus wählen'],
     'toast.apiErr': ['API error: {msg}', 'API 오류: {msg}', 'API エラー: {msg}', 'API 错误：{msg}', 'Error de API: {msg}', 'Erreur API : {msg}', 'API-Fehler: {msg}'],
+    'toast.cloudErr': ['Cloud AI error: {msg}', '클라우드 AI 오류: {msg}', 'クラウド AI エラー: {msg}', '云端 AI 错误：{msg}', 'Error de IA en la nube: {msg}', 'Erreur IA cloud : {msg}', 'Cloud-KI-Fehler: {msg}'],
+    'toast.cloudOff': ['Cloud AI is not connected yet — Demo and API key still work.', '클라우드 AI가 아직 연결되지 않았습니다. 데모와 API 키는 그대로 동작합니다.', 'クラウド AI はまだ接続されていません。デモと API キーは使えます。', '云端 AI 尚未连接，演示和 API 密钥仍可使用。', 'La IA en la nube aún no está conectada; Demo y clave API siguen funcionando.', 'L’IA cloud n’est pas encore connectée ; Démo et clé API fonctionnent.', 'Cloud-KI ist noch nicht verbunden – Demo und API-Schlüssel gehen weiter.'],
+    'toast.signInForCloud': ['Sign in to use Cloud AI', '클라우드 AI를 쓰려면 로그인하세요', 'クラウド AI を使うにはログインしてください', '使用云端 AI 请先登录', 'Inicia sesión para usar la IA en la nube', 'Connectez-vous pour utiliser l’IA cloud', 'Zum Nutzen der Cloud-KI bitte anmelden'],
+    'toast.outOfCredits': ['Out of credits — add credits or upgrade to keep translating', '크레딧이 부족합니다. 충전하거나 업그레이드하세요', 'クレジットが不足しています。追加またはアップグレードしてください', '点数不足，请充值或升级后继续翻译', 'Sin créditos: añade o mejora el plan para seguir traduciendo', 'Crédits épuisés : ajoutez-en ou passez à Pro pour continuer', 'Guthaben aufgebraucht – aufladen oder upgraden, um weiter zu übersetzen'],
+    'toast.rateLimited': ['Too many requests — wait a minute and try again', '요청이 너무 많습니다. 잠시 후 다시 시도하세요', 'リクエストが多すぎます。少し待って再度お試しください', '请求过多，请稍后再试', 'Demasiadas solicitudes; espera un minuto', 'Trop de requêtes ; patientez une minute', 'Zu viele Anfragen – bitte kurz warten'],
     'toast.demoPartial': ['Demo phrasebook matched {n} of {total} cues', '데모 문장집이 {total}큐 중 {n}개를 번역했습니다', 'デモ辞書が {total} 件中 {n} 件を翻訳しました', '演示词库翻译了 {total} 条中的 {n} 条', 'La demo tradujo {n} de {total} diálogos', 'La démo a traduit {n} répliques sur {total}', 'Demo-Wörterbuch: {n} von {total} Zeilen'],
     'toast.needSel': ['Select cues first', '먼저 큐를 선택하세요', '先にキューを選択してください', '请先选择字幕', 'Selecciona diálogos primero', 'Sélectionnez d’abord des répliques', 'Zuerst Zeilen auswählen'],
     'toast.noTrans': ['{n} cues have no translation and keep the source', '{n}개 큐는 번역이 없어 원문으로 나갑니다', '{n} 件は未翻訳のまま原文で出力されます', '{n} 条未翻译，将输出原文', '{n} diálogos sin traducción conservan el original', '{n} répliques non traduites gardent la source', '{n} Zeilen ohne Übersetzung behalten das Original'],

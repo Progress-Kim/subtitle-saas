@@ -411,7 +411,29 @@
     });
   }
 
-  /* Billing is read-only for the client; a failure just leaves the plan at free. */
+  /* Billing is read-only for the client; a failure just leaves the plan at free.
+     `setBilling` lets the Cloud AI proxy response refresh the badge without a
+     second Firestore read — the values still come from the server. */
+  function billingFrom(data, loaded) {
+    var b = isMap(data) ? data : null;
+    var plan = b && b.plan === 'pro' ? 'pro' : 'free';
+    var expires = b ? msOf(b.planExpiresAt) : 0;
+    if (plan === 'pro' && expires && expires <= Date.now()) plan = 'free';
+    return {
+      plan: plan,
+      credits: b ? Math.max(0, Number(b.credits) || 0) : 0,
+      freeUsed: b ? Math.max(0, Number(b.freeUsed) || 0) : 0,
+      freeMonth: trim(b && b.freeMonth),
+      freeLimit: b ? Math.max(0, Number(b.freeLimit) || 0) : 0,
+      proUsed: b ? Math.max(0, Number(b.proUsed) || 0) : 0,
+      proMonth: trim(b && b.proMonth),
+      proLimit: b ? Math.max(0, Number(b.proLimit) || 0) : 0,
+      remaining: b && b.remaining != null ? Math.max(0, Number(b.remaining) || 0) : null,
+      planExpiresAt: trim(b && b.planExpiresAt),
+      loaded: loaded !== false
+    };
+  }
+
   function readBilling() {
     if (!isSignedIn()) {
       A.billing = { plan: 'free', credits: 0, loaded: false };
@@ -419,13 +441,30 @@
       return Promise.resolve(A.billing);
     }
     return readRef(billingRef()).then(function (data) {
-      A.billing = {
-        plan: data && data.plan === 'pro' ? 'pro' : 'free',
-        credits: data ? Math.max(0, Number(data.credits) || 0) : 0,
-        loaded: true
-      };
+      A.billing = billingFrom(data, true);
       emit();
       return A.billing;
+    });
+  }
+
+  function setBilling(patch) {
+    if (!isMap(patch)) return copy(A.billing);
+    A.billing = billingFrom(patch, true);
+    emit();
+    return copy(A.billing);
+  }
+
+  /* Firebase ID token for the Cloud AI proxy. Empty string when unavailable. */
+  function getIdToken(forceRefresh) {
+    var a = A.auth;
+    var u = a && a.currentUser;
+    if (!u || !u.getIdToken) return Promise.resolve('');
+    return new Promise(function (resolve) {
+      var p;
+      try { p = u.getIdToken(!!forceRefresh); } catch (e) { resolve(''); return; }
+      Promise.resolve(p).then(function (t) {
+        resolve(typeof t === 'string' ? t : trim(t && t.idToken));
+      }, function () { resolve(''); });
     });
   }
 
@@ -494,7 +533,7 @@
       fileName: trim(s.fileName),
       target: trim(s.target),
       tone: trim(s.tone) || 'neutral',
-      engine: s.engine === 'api' ? 'api' : 'demo',
+      engine: s.engine === 'api' ? 'api' : (s.engine === 'proxy' ? 'proxy' : 'demo'),
       updatedAt: trim(s.updatedAt)
     };
   }
@@ -778,6 +817,8 @@
     queueSync: queueSync,
     flushSync: flushSync,
     readBilling: readBilling,
+    setBilling: setBilling,
+    getIdToken: getIdToken,
     bind: bind,
     onChange: onChange,
     mergeState: mergeState,

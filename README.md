@@ -1,6 +1,6 @@
 # CueLingo — 타임코드를 지키는 자막 번역 스튜디오
 
-> **한 줄 요약** — SRT · VTT · ASS · SBV 자막을 브라우저에서 바로 번역하고, 원문·번역을 나란히 고치고, 이중 자막으로 내보내는 1단계 Micro‑SaaS MVP입니다. `index.html` 하나로 동작하고, 계정이 없어도 무료 도구 전부가 `localStorage`로 돌아갑니다. 로그인(Firebase Auth)하면 용어집·작업 세션·UI 설정이 기기 사이에서 자동 동기화되고, AI 번역만 BYOK(OpenAI/Gemini)로 호출합니다.
+> **한 줄 요약** — SRT · VTT · ASS · SBV 자막을 브라우저에서 바로 번역하고, 원문·번역을 나란히 고치고, 이중 자막으로 내보내는 1단계 Micro‑SaaS MVP입니다. `index.html` 하나로 동작하고, 계정이 없어도 무료 도구 전부가 `localStorage`로 돌아갑니다. 로그인(Firebase Auth)하면 용어집·작업 세션·UI 설정이 기기 사이에서 자동 동기화되고, AI 번역은 BYOK(OpenAI/Gemini 키) 또는 선택적으로 **Cloud AI**(`worker/` Cloudflare Worker 프록시)로 호출합니다.
 
 - 데모: `index.html`을 열면 바로 사용할 수 있습니다 (샘플 자막 3종 포함). 또는 **https://progress-kim.github.io/subtitle-saas/** 에서 바로 써볼 수 있습니다.
 - 배포: 정적 호스팅(GitHub Pages, Cloudflare Pages, Netlify)에 그대로 올리면 됩니다. GitHub Pages 배포 준비는 끝나 있고, 저장소 **Settings → Pages**에서 Source를 `main` / `/`로 한 번 지정하면 <https://progress-kim.github.io/subtitle-saas/> 에서 열립니다.
@@ -28,8 +28,9 @@ creators, translators and indie editors.
 
 Everything except the optional AI request happens locally: no upload and no
 tracking, and an account is optional. Subtitle text only leaves the browser in
-two cases: you add your own OpenAI or Gemini key and press translate, or you are
-signed in and your workspace is synced to your own Firestore document.
+three cases: you add your own OpenAI or Gemini key and press translate, you pick
+the Cloud AI engine (the text goes to your own Worker, then the provider), or you
+are signed in and your workspace is synced to your own Firestore document.
 
 ## 2. Run it
 
@@ -102,6 +103,11 @@ small store-method ZIP writer (no dependencies).
    The key is stored in `localStorage`, sent straight to the provider, and never
    to us. Requests are batched (30 cues), use JSON output, preserve inline tags and
    speaker context (`Anna: …`) and inject the glossary into the prompt.
+3. **Cloud AI (server)**: `worker/` is a zero-dependency Cloudflare Worker that
+   holds the provider key, verifies the Firebase ID token, enforces the plan's
+   monthly cues / credits in Firestore and only then calls Gemini or OpenAI.
+   `PROXY_URL` empty (the default) hides this engine entirely, so Demo + BYOK are
+   unchanged. Deploy guide: [`worker/README.md`](worker/README.md).
 
 ## 4. Architecture
 
@@ -121,17 +127,23 @@ subtitle-saas/
 │   ├── ui.js               # state, rendering, modals, account UI, translate/export
 │   └── assets/inter-latin.woff2
 ├── samples/                # the three demo files as real downloads
+├── worker/
+│   ├── src/index.js        # Cloud AI proxy: CORS, Firebase JWT, Firestore quota, Gemini/OpenAI
+│   ├── wrangler.toml       # vars + deploy metadata (secrets stay in the dashboard)
+│   └── README.md           # exact Cloudflare Dashboard / Wrangler deploy steps
 └── tests/
     ├── core.test.js        # 147 engine assertions (QuickJS, no DOM)
     ├── run_core.py         # runs the engine suite + validates the ZIP in Python
+    ├── worker.test.js      # 214 proxy assertions (QuickJS, fake crypto/fetch)
+    ├── run_worker.py       # drives the async worker suite in QuickJS
     ├── auth.test.js        # 154 account/merge/sync assertions (QuickJS, no DOM)
     ├── run_auth.py         # runs them against a Firebase compat stand-in
     ├── firebase_mock.js    # initializeApp / auth / firestore call shapes
     ├── check_rules.py      # evaluates firestore.rules offline for real requests
-    ├── test_ui.py          # 141 headless-Chromium checks, desktop + mobile
+    ├── test_ui.py          # 170 headless-Chromium checks, desktop + mobile
     ├── capture.py          # the 21 documentation screenshots
     ├── fbmock.py           # serves the stand-in SDK to Chromium
-    ├── check_static.py     # 61 static/SEO/i18n/a11y/CSP/bundle checks
+    ├── check_static.py     # 69 static/SEO/i18n/a11y/CSP/bundle checks
     └── fonts.conf          # deterministic fontconfig for CI screenshots
 ```
 
@@ -252,9 +264,11 @@ free preview, Pro gating, glossary and batch export. To turn it into a business:
 
 1. **Billing** — Polar or Creem checkout; `plan` in `localStorage` becomes a signed
    entitlement from a `/entitlements` endpoint.
-2. **Translation proxy** — Cloudflare Worker (`/api/translate`) holding the provider
-   key, so customers don't need BYOK. Add per-user credit accounting there
-   (Workers KV / D1); the $5 credit pack maps to 1,000 cue translations.
+2. **Translation proxy** — Cloudflare Worker (`/translate`) holding the provider
+   key, so customers don't need BYOK. ~~Add per-user credit accounting there.~~
+   Done: `worker/` verifies the Firebase ID token, enforces 20 free cues/month,
+   1 cue = 1 credit and a Pro fair-use cap, and refunds failed/partial calls.
+   The $5 credit pack maps to 1,000 cue translations.
 3. ~~**Accounts** — Firebase Auth (Google/email) + Firestore for saved projects.~~
    Done: one `users/{uid}/app/state` document per account (§5). Next: write
    `billing/status` from the checkout webhook instead of the browser.
@@ -264,13 +278,14 @@ free preview, Pro gating, glossary and batch export. To turn it into a business:
 ## 7. Tests
 
 ```bash
-./tests/run_all.sh             # build + engine + auth + rules + static + browser + screenshots
+./tests/run_all.sh             # build + engine + worker + auth + rules + static + browser + screenshots
 
 python3 tests/run_core.py      # engine: 147 assertions (+ ZIP read by Python)
+python3 tests/run_worker.py    # Cloud AI proxy: 214 assertions (fake crypto/fetch, no network)
 python3 tests/run_auth.py      # accounts: 154 assertions (Firebase stand-in, no network)
 python3 tests/check_rules.py   # firestore.rules: 26 security checks, offline
-python3 tests/check_static.py  # 61 bundle / SEO / i18n / a11y / CSP checks
-python3 tests/test_ui.py       # 141 Chromium checks (+ screenshots without --no-shots)
+python3 tests/check_static.py  # 69 bundle / SEO / i18n / a11y / CSP checks
+python3 tests/test_ui.py       # 170 Chromium checks (+ screenshots without --no-shots)
 ```
 
 The browser suite covers landing, sample loading, demo translation, per-language
@@ -291,14 +306,36 @@ Screenshots are written to `downloads/subtitle-saas/` — 21 images: 1280 px
 desktop, 1512 px wide, 390 px mobile, dark and light, plus
 `17-auth-modal-1280.png`, `18-auth-signed-in-1280.png`,
 `19-auth-menu-1280.png`, `20-auth-mobile-390.png`,
-`21-auth-signed-in-mobile-390.png`.
+`21-auth-signed-in-mobile-390.png`. Running `tests/test_ui.py` with screenshots
+on also saves `22-cloud-ai-1280.png`.
+
+### Cloud AI proxy tests
+
+`tests/worker.test.js` runs the shipped Worker in QuickJS with a fake Web Crypto
+and a fetch router: CORS allow/deny and preflight, `/health` never leaking a key,
+Firebase JWT signature and every claim (`aud`/`iss`/`exp`/`sub`/`iat`), JWK
+rotation with a one-hour cache, service-account JWT → OAuth token, the free /
+credits / Pro quota maths with month rollover and expiry, Firestore optimistic
+locking with retry, partial-translation refunds, upstream failures, Gemini and
+OpenAI request shapes and tolerant JSON parsing, plus 400/401/402/413/429 paths.
+The browser suite adds the Cloud AI engine end to end (mocked Worker): the button
+hides without `PROXY_URL`, sign-in is required, the request carries
+`Authorization: Bearer <idToken>` and `{cues, targetLang, tone, glossary}`, the
+billing badge updates from the response, and 401/402/429 open the account modal,
+the pricing modal and a rate-limit toast.
 
 ## 8. Known limitations / next steps
 
-* Demo translations only cover the bundled samples; arbitrary text needs an API key.
-* No server-side proxy yet, so BYOK requests go directly from the browser. OpenAI
-  and Gemini both allow CORS from the browser, but a proxy is recommended for
-  production (key safety, rate limiting, cost control).
+* Demo translations only cover the bundled samples; arbitrary text needs an API
+  key or the Cloud AI proxy.
+* BYOK requests still go straight from the browser (OpenAI and Gemini allow CORS);
+  for production, use the Cloud AI engine so the provider key stays on the server
+  and quota is enforced in Firestore.
+* The Cloud AI Worker enforces quota from `users/{uid}/billing/status`, but nothing
+  writes that document yet — a checkout webhook (Polar/Creem → Worker) still has to
+  set `plan`/`credits` for paying customers.
+* The Worker's per-minute rate limit is per isolate (in-memory); a global limit
+  needs Durable Objects or KV.
 * ASS export writes `Dialogue` lines with the source `Format` order; unusual
   formats (e.g. SSA v4 without `Layer`) are parsed but normalised on export.
 * Line breaking is not re-flowed per target language; QC flags over-long lines and
@@ -310,7 +347,9 @@ desktop, 1512 px wide, 390 px mobile, dark and light, plus
   the SDK cannot be loaded, the app keeps working as a guest and says so.
 * Billing is not connected: `users/{uid}/billing/status` is read-only for the
   client and nothing writes it yet, so the real plan stays *Free* until a
-  checkout webhook (Cloudflare Worker / Admin SDK) sets it.
+  checkout webhook (Cloudflare Worker / Admin SDK) sets it. The Cloud AI Worker
+  already *reads* that document for quota, so pointing a webhook at it is the
+  last step.
 * The UI is translated into 7 languages; the demo phrasebook covers 6.
 
 ## 9. License

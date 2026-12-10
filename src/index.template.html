@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.openai.com https://generativelanguage.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com https://*.googleapis.com https://*.firebaseio.com; frame-src https://*.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.openai.com https://generativelanguage.googleapis.com https://*.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firestore.googleapis.com https://*.googleapis.com https://*.firebaseio.com; frame-src https://*.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CueLingo — Timestamp-safe subtitle translation studio</title>
 <meta name="description" content="Translate SRT, VTT, ASS and SBV subtitles without breaking a single timestamp. Bilingual exports, time shifting, cue QC and 16 target languages — all in your browser.">
@@ -189,6 +189,7 @@
               <div class="segmented" id="engineSeg" role="group">
                 <button type="button" data-engine="demo" data-i18n="opt.demo">Demo</button>
                 <button type="button" data-engine="api" data-i18n="opt.api">API key</button>
+                <button type="button" data-engine="proxy" data-i18n="opt.cloud" hidden>Cloud AI</button>
               </div>
             </div>
             <p class="note" id="engineNote" data-i18n="opt.demoNote">Demo mode translates the bundled sample files in all 6 languages. Add your own OpenAI or Gemini key to translate any file.</p>

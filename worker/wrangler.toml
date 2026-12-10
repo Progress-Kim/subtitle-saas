@@ -1,0 +1,33 @@
+# CueLingo — AI translation proxy (Cloudflare Worker)
+#
+#   wrangler deploy            # publish
+#   wrangler dev               # local http://localhost:8787
+#
+# Secrets are NOT in this file. Set them once per Worker:
+#   wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
+#   wrangler secret put GEMINI_API_KEY        (and/or OPENAI_API_KEY)
+#
+# The Dashboard "Quick Edit" route needs no wrangler at all — paste
+# src/index.js there and add the same variables under Settings → Variables.
+
+name = "cuelingo-ai-proxy"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Keep the Worker off the public internet except through CORS-checked origins.
+# (CORS is enforced in code; the allow-list below is the *extra* origins you may
+# want for staging. progress-kim.github.io and localhost are always allowed.)
+
+[vars]
+FIREBASE_PROJECT_ID = "subtitle-saas-a91e8"
+AI_PROVIDER = "gemini"
+GEMINI_MODEL = "gemini-2.5-flash"
+OPENAI_MODEL = "gpt-4o-mini"
+FREE_MONTHLY_CUES = "20"
+PRO_MONTHLY_CUES = "5000"
+RATE_LIMIT_PER_MINUTE = "30"
+ALLOWED_ORIGINS = ""
+
+[observability]
+enabled = true

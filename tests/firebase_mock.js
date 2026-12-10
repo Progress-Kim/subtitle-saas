@@ -105,6 +105,21 @@ __fb.auth = {
   }
 };
 
+/* The compat SDK exposes the signed-in user as auth.currentUser; the Cloud AI
+   path asks it for an ID token. */
+Object.defineProperty(__fb.auth, 'currentUser', {
+  get: function () {
+    if (__fb.user && !__fb.user.getIdToken) {
+      __fb.user.getIdToken = function () {
+        __fb.calls.push({ fn: 'getIdToken' });
+        if (__fb.idTokenError) return Promise.reject(__fb.idTokenError);
+        return Promise.resolve(__fb.idToken || 'mock-id-token');
+      };
+    }
+    return __fb.user;
+  }
+});
+
 __fb.firestore = {
   collection: function (name) {
     return {

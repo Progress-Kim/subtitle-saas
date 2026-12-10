@@ -14,6 +14,30 @@
   var FREE_LIMIT = 20;
   var MAX_BYTES = 5 * 1024 * 1024;
 
+  /* Cloud AI proxy (worker/ in this repo). Empty until the Worker is deployed:
+     the "Cloud AI" engine stays hidden and Demo + API key behave exactly as
+     before. A host page or a test can set window.__CUELINGO_PROXY_URL__ first. */
+  var PROXY_URL = readProxyUrl();
+  var PROXY_CHUNK = 60;
+
+  function readProxyUrl() {
+    var v = '';
+    try { v = window.__CUELINGO_PROXY_URL__ || ''; } catch (e) { v = ''; }
+    return String(v).replace(/\/+$/, '');
+  }
+
+  function engineOf(v) {
+    if (v === 'api') return 'api';
+    if (v === 'proxy' && PROXY_URL) return 'proxy';
+    return 'demo';
+  }
+
+  function engineNoteText() {
+    if (state.engine === 'proxy') return t('opt.cloudNote');
+    if (state.engine === 'api') return t('key.hint');
+    return t('opt.demoNote');
+  }
+
   var state = {
     lang: 'en',
     theme: 'dark',
@@ -158,7 +182,7 @@
       state.fileName = s.fileName || '';
       state.target = s.target || state.target;
       state.tone = s.tone || 'neutral';
-      state.engine = s.engine === 'api' ? 'api' : 'demo';
+      state.engine = engineOf(s.engine);
       state.plan = s.plan === 'pro' ? 'pro' : 'free';
       state.glossary = Array.isArray(s.glossary) ? s.glossary : [];
       state.lang = s.lang || state.lang;
@@ -204,7 +228,7 @@
     document.title = 'CueLingo — ' + t('app.tagline');
     $('#uiLangLabel').textContent = uiLangName();
     $('#btnTranslateLabel').textContent = selectedIds().length ? t('act.translate') : t('act.translateAll');
-    $('#engineNote').textContent = state.engine === 'demo' ? t('opt.demoNote') : t('key.hint');
+    $('#engineNote').textContent = engineNoteText();
     $('#keyState').textContent = state.apiKey ? t('opt.keySaved') : t('opt.keyNone');
     $('#keyDot').classList.toggle('on', !!state.apiKey);
     renderPlan();
@@ -380,10 +404,12 @@
     $$('#engineSeg button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-engine') === state.engine));
     });
+    var cloudBtn = $('#engineSeg [data-engine="proxy"]');
+    if (cloudBtn) cloudBtn.hidden = !PROXY_URL;
     $$('#toneSeg button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-tone') === state.tone));
     });
-    $('#engineNote').textContent = state.engine === 'demo' ? t('opt.demoNote') : t('key.hint');
+    $('#engineNote').textContent = engineNoteText();
     $('#keyState').textContent = state.apiKey ? t('opt.keySaved') : t('opt.keyNone');
     $('#keyDot').classList.toggle('on', !!state.apiKey);
   }
@@ -596,9 +622,24 @@
     var used = Math.min(trCount(), FREE_LIMIT);
     var pro = isPro();
     var pct = pro ? 100 : (used / FREE_LIMIT) * 100;
+    var text = pro ? t('plan.pro') : used + '/' + FREE_LIMIT;
+    /* Cloud AI shows the server-side balance it just reported. */
+    var billing = AUTH.billing();
+    if (state.engine === 'proxy' && billing && billing.loaded) {
+      if (billing.plan === 'pro') {
+        pct = 100;
+        text = t('plan.pro');
+      } else if (billing.credits > 0) {
+        pct = Math.min(100, billing.credits);
+        text = t('plan.creditsLeft', { n: billing.credits });
+      } else if (billing.freeLimit > 0 && billing.remaining != null) {
+        pct = (billing.remaining / billing.freeLimit) * 100;
+        text = billing.remaining + '/' + billing.freeLimit;
+      }
+    }
     $('#quotaFill').style.width = pct + '%';
     $('#pcQuotaFill').style.width = pct + '%';
-    $('#quotaText').textContent = pro ? t('plan.pro') : used + '/' + FREE_LIMIT;
+    $('#quotaText').textContent = text;
     $('#quotaText').style.display = '';
   }
 
@@ -866,7 +907,7 @@
           state.fileName = s.fileName || '';
           state.target = s.target || state.target;
           state.tone = s.tone || state.tone;
-          state.engine = s.engine === 'api' ? 'api' : 'demo';
+          state.engine = engineOf(s.engine);
           state.selected = {};
           state.activeId = s.doc.cues && s.doc.cues.length ? s.doc.cues[0].id : null;
           state.history = [];
@@ -1073,6 +1114,8 @@
       if (!targets.length) { toast(t('toast.needSel'), 'warn'); return; }
     }
 
+    if (state.engine === 'proxy') { translateProxy(targets); return; }
+
     var pro = isPro();
     if (!pro) {
       var allowed = Math.max(0, FREE_LIMIT - trCount());
@@ -1114,6 +1157,128 @@
       setBusy(false);
       if (err && err.name === 'AbortError') { toast(t('toast.stopped'), 'warn'); return; }
       toast(t('toast.apiErr', { msg: (err && err.message) || 'unknown' }), 'bad');
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Cloud AI (server) — worker/src/index.js
+   * ------------------------------------------------------------------ */
+
+  function translateProxy(targets) {
+    if (!PROXY_URL) {
+      toast(t('toast.cloudOff'), 'warn');
+      state.engine = 'demo';
+      renderEngine(); saveDoc();
+      return;
+    }
+    if (!AUTH.isSignedIn()) {
+      toast(t('toast.signInForCloud'), 'warn');
+      openAuth();
+      return;
+    }
+    pushHistory();
+    setBusy(true);
+    runProxy(targets).then(function (n) {
+      setBusy(false);
+      renderPlan(); renderQuota(); renderAuth();
+      toast(t('toast.translated', { n: n }), 'good');
+    }).catch(function (err) {
+      setBusy(false);
+      renderPlan(); renderQuota(); renderAuth();
+      if (err && err.name === 'AbortError') { toast(t('toast.stopped'), 'warn'); return; }
+      if (err && err.status === 401) { toast(t('toast.signInForCloud'), 'warn'); openAuth(); return; }
+      if (err && err.status === 402) { toast(t('toast.outOfCredits'), 'warn'); openPricing(); return; }
+      if (err && err.status === 429) { toast(t('toast.rateLimited'), 'warn'); return; }
+      toast(t('toast.cloudErr', { msg: (err && err.message) || 'unknown' }), 'bad');
+    });
+  }
+
+  function proxyBody(items) {
+    return {
+      cues: items.map(function (c, i) {
+        return { i: i + 1, id: c.id, start: c.start, end: c.end, text: c.text, voice: c.voice || '' };
+      }),
+      targetLang: state.target,
+      tone: state.tone,
+      glossary: isPro() ? state.glossary : []
+    };
+  }
+
+  function proxyRequest(slice) {
+    var signal = state.abort ? state.abort.signal : undefined;
+    return AUTH.getIdToken().then(function (token) {
+      if (!token) {
+        var e = new Error('Sign in again to use Cloud AI');
+        e.status = 401;
+        throw e;
+      }
+      return fetch(PROXY_URL + '/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify(proxyBody(slice)),
+        signal: signal
+      });
+    }).then(readProxyResponse);
+  }
+
+  function readProxyResponse(res) {
+    return res.text().then(function (txt) {
+      var json = null;
+      try { json = txt ? JSON.parse(txt) : null; } catch (e) { json = null; }
+      if (!res.ok) {
+        var msg = (json && json.error && (json.error.message || json.error.code)) || ('HTTP ' + res.status);
+        var err = new Error(String(msg).slice(0, 160));
+        err.status = res.status;
+        err.code = json && json.error && json.error.code;
+        throw err;
+      }
+      if (!json) throw new Error('invalid JSON from the proxy');
+      return json;
+    });
+  }
+
+  function applyProxyResults(slice, translations) {
+    var list = translations || [];
+    var byIndex = {};
+    var byId = {};
+    list.forEach(function (item) {
+      if (item == null) return;
+      if (item.i != null) byIndex[Number(item.i)] = item;
+      if (item.id) byId[item.id] = item;
+    });
+    var results = [];
+    for (var k = 0; k < slice.length; k++) {
+      var hit = byIndex[k + 1] || byId[slice[k].id];
+      if (hit && hit.text) results.push({ id: slice[k].id, text: hit.text });
+    }
+    return applyResults(results);
+  }
+
+  function runProxy(items) {
+    var total = 0;
+    var i = 0;
+    state.abort = window.AbortController ? new AbortController() : null;
+
+    function next() {
+      if (i >= items.length) return Promise.resolve(total);
+      var slice = items.slice(i, i + PROXY_CHUNK);
+      i += PROXY_CHUNK;
+      return proxyRequest(slice).then(function (res) {
+        var applied = applyProxyResults(slice, res.translations);
+        if (res.billing) AUTH.setBilling(res.billing);
+        total += applied;
+        setBusy(true);
+        $('#btnTranslateLabel').textContent = Math.min(i, items.length) + '/' + items.length;
+        return next();
+      });
+    }
+
+    return next().then(function (n) {
+      state.abort = null;
+      return n;
+    }, function (e) {
+      state.abort = null;
+      throw e;
     });
   }
 
@@ -1998,8 +2163,13 @@
       var b = e.target.closest('[data-engine]');
       if (!b) return;
       if (b.dataset.engine === 'api' && !state.apiKey) { openKeys(); return; }
+      if (b.dataset.engine === 'proxy' && !PROXY_URL) return;
       state.engine = b.dataset.engine;
       renderEngine(); saveDoc();
+      if (state.engine === 'proxy' && !AUTH.isSignedIn()) {
+        toast(t('toast.signInForCloud'), 'warn');
+        openAuth();
+      }
     });
     $('#btnKey').addEventListener('click', openKeys);
     $('#btnGlossary').addEventListener('click', openGlossary);
@@ -2075,6 +2245,8 @@
     switchTab: switchTab,
     openAuth: openAuth,
     isPro: isPro,
-    auth: AUTH
+    auth: AUTH,
+    proxyUrl: function () { return PROXY_URL; },
+    engineOf: engineOf
   };
 })();

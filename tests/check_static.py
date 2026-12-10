@@ -45,7 +45,7 @@ def main():
     # filled in; with an empty config the page still makes zero requests.
     allowed = (
         'https://api.openai.com', 'https://generativelanguage.googleapis.com', SITE_URL,
-        'https://www.gstatic.com', 'https://apis.google.com', 'https://identitytoolkit.googleapis.com',
+        'https://*.workers.dev', 'https://www.gstatic.com', 'https://apis.google.com', 'https://identitytoolkit.googleapis.com',
         'https://securetoken.googleapis.com', 'https://www.googleapis.com', 'https://firestore.googleapis.com',
         'https://*.googleapis.com', 'https://*.firebaseio.com', 'https://*.firebaseapp.com'
     )
@@ -119,6 +119,14 @@ def main():
     # ---- placeholder substitution left behind ---------------------------
     check('bundle.no-placeholders', '@@' not in html, [m for m in re.findall(r'@@\w+@@', html)][:5])
 
+    # ---- Cloud AI proxy hook --------------------------------------------
+    check('proxy.engine-button', 'data-engine="proxy"' in template and 'data-i18n="opt.cloud"' in template)
+    check('proxy.url-hook', '__CUELINGO_PROXY_URL__' in ui)
+    check('proxy.csp-worker-host', 'https://*.workers.dev' in html.split('Content-Security-Policy')[1][:1200])
+    check('proxy.worker-source', os.path.exists(os.path.join(ROOT, 'worker', 'src', 'index.js')))
+    check('proxy.wrangler', os.path.exists(os.path.join(ROOT, 'worker', 'wrangler.toml')))
+    check('proxy.worker-readme', os.path.exists(os.path.join(ROOT, 'worker', 'README.md')))
+
     # ---- README ----------------------------------------------------------
     readme = os.path.join(ROOT, 'README.md')
     check('docs.readme', os.path.exists(readme) and os.path.getsize(readme) > 2000)
@@ -131,6 +139,8 @@ def main():
     check('auth.sdk-lazy', "var SDK_FILES = ['firebase-app-compat.js'" in auth and 'scriptLoader(url)' in auth)
     check('auth.boot-lazy', 'if (lsGet(HINT_KEY))' in auth, 'SDK only auto-loads for a returning account')
     check('auth.state-path', "CLOUD_STATE_DOC = 'state'" in auth and "CLOUD_BILLING_DOC = 'status'" in auth)
+    check('auth.id-token', 'function getIdToken(' in auth and 'currentUser' in auth)
+    check('auth.set-billing', 'function setBilling(' in auth)
     check('auth.no-plan-in-payload', 'plan' not in re.search(r'function buildPayload\(state\) \{(.*?)\n  \}', auth, re.S).group(1))
     auth_keys = [k for k in data if k.startswith('auth.')]
     check('auth.i18n-keys', len(auth_keys) >= 45, len(auth_keys))

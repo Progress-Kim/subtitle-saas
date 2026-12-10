@@ -715,6 +715,139 @@ def main():
         pageC.close(); ctxC.close()
         pageA.close(); ctxA.close()
 
+        # ------------------------------------------------------------------
+        # 22. Cloud AI (server proxy) engine — PROXY_URL set, Worker mocked
+        # ------------------------------------------------------------------
+        ctxP, pageP = new_page(browser)
+        proxy_calls = []
+        proxy_mode = {'v': 'ok'}
+        PROXY = 'https://cuelingo-proxy.example.workers.dev'
+
+        def handle_proxy(route):
+            body = json.loads(route.request.post_data)
+            proxy_calls.append({'auth': route.request.headers.get('authorization'), 'body': body})
+            mode = proxy_mode['v']
+            if mode == '402':
+                route.fulfill(status=402, content_type='application/json', body=json.dumps({
+                    'ok': False, 'error': {'code': 'free_quota_exhausted', 'message': 'Free monthly preview reached'}}))
+                return
+            if mode == '401':
+                route.fulfill(status=401, content_type='application/json', body=json.dumps({
+                    'ok': False, 'error': {'code': 'expired_token', 'message': 'Sign in to use Cloud AI'}}))
+                return
+            if mode == '429':
+                route.fulfill(status=429, content_type='application/json', body=json.dumps({
+                    'ok': False, 'error': {'code': 'rate_limited', 'message': 'Too many requests'}}))
+                return
+            translations = [{'i': i + 1, 'id': c.get('id'), 'start': c.get('start'), 'end': c.get('end'),
+                             'text': '클라우드 번역 ' + str(i + 1)} for i, c in enumerate(body['cues'])]
+            route.fulfill(status=200, content_type='application/json', body=json.dumps({
+                'ok': True, 'translations': translations,
+                'billing': {'plan': 'free', 'credits': 12, 'freeUsed': 1, 'freeMonth': '2026-12',
+                            'freeLimit': 20, 'remaining': 12},
+                'usage': {'cues': len(body['cues']), 'mode': 'credits', 'provider': 'gemini'}}))
+
+        pageP.add_init_script("window.__CUELINGO_PROXY_URL__ = '%s'" % PROXY)
+        pageP.route('https://www.gstatic.com/firebasejs/**', lambda route: route.fulfill(
+            status=200, content_type='application/javascript', body=SDK_BODY))
+        pageP.route(PROXY + '/**', handle_proxy)
+        pageP.goto(BASE, wait_until='networkidle')
+        pageP.wait_for_timeout(250)
+        ok('cloud.url-read', pageP.evaluate('CueLingo.proxyUrl()') == PROXY, pageP.evaluate('CueLingo.proxyUrl()'))
+        ok('cloud.button-visible', pageP.locator('#engineSeg [data-engine="proxy"]').is_visible())
+        ok('cloud.button-label', pageP.inner_text('#engineSeg [data-engine="proxy"]') == 'Cloud AI',
+           pageP.inner_text('#engineSeg [data-engine="proxy"]'))
+
+        # not signed in → engine selection asks for a sign-in
+        pageP.click('#engineSeg [data-engine="proxy"]')
+        pageP.wait_for_timeout(300)
+        ok('cloud.signin-required', pageP.locator('.modal').count() == 1 and 'Sign in' in pageP.inner_text('.modal'),
+           pageP.inner_text('#toasts'))
+        pageP.wait_for_timeout(500)
+        pageP.click('#btnGoogle')
+        pageP.wait_for_timeout(900)
+        ok('cloud.signed-in', pageP.evaluate('CueLingo.auth.state().status') == 'signed-in',
+           pageP.evaluate('CueLingo.auth.state().status'))
+
+        pageP.click('.sample[data-sample="travel"]')
+        pageP.wait_for_timeout(450)
+        if pageP.locator('[data-ok]').count():
+            pageP.click('[data-ok]')
+            pageP.wait_for_timeout(300)
+        pageP.click('#engineSeg [data-engine="proxy"]')
+        pageP.wait_for_timeout(200)
+        ok('cloud.engine-selected', pageP.evaluate('CueLingo.state.engine') == 'proxy',
+           pageP.evaluate('CueLingo.state.engine'))
+        ok('cloud.note', 'credits' in pageP.inner_text('#engineNote'), pageP.inner_text('#engineNote'))
+
+        pageP.click('#btnTranslate')
+        ok('cloud.wait', wait_until(pageP, "CueLingo.state.doc.cues.filter(c => c.translations && c.translations.ko).length === 12", 8000),
+           pageP.inner_text('#toasts'))
+        pageP.wait_for_timeout(250)
+        ok('cloud.request-once', len(proxy_calls) == 1, len(proxy_calls))
+        ok('cloud.auth-header', proxy_calls and proxy_calls[0]['auth'] == 'Bearer mock-id-token',
+           proxy_calls[0]['auth'] if proxy_calls else None)
+        sent = proxy_calls[0]['body'] if proxy_calls else {}
+        ok('cloud.body-target', sent.get('targetLang') == 'ko', sent.get('targetLang'))
+        ok('cloud.body-tone', sent.get('tone') == 'neutral')
+        ok('cloud.body-cues', len(sent.get('cues') or []) == 12)
+        ok('cloud.body-cue-shape', all(set(['i', 'id', 'start', 'end', 'text']) <= set(c) for c in sent.get('cues', [])),
+           (sent.get('cues') or [{}])[0])
+        ok('cloud.translation-applied', pageP.evaluate("CueLingo.state.doc.cues[0].translations.ko") == '클라우드 번역 1',
+           pageP.evaluate("CueLingo.state.doc.cues[0].translations.ko"))
+        ok('cloud.timing-kept', pageP.evaluate('CueLingo.state.doc.cues[0].start') == 1000)
+        ok('cloud.quota-badge', pageP.inner_text('#quotaText') == '12 credits left', pageP.inner_text('#quotaText'))
+        ok('cloud.billing-loaded', pageP.evaluate('CueLingo.auth.billing().credits') == 12,
+           pageP.evaluate('JSON.stringify(CueLingo.auth.billing())'))
+        pageP.click('#btnAuth')
+        pageP.wait_for_timeout(250)
+        ok('cloud.menu-credits', pageP.inner_text('#authMenuCredits') == '12', pageP.inner_text('#authMenuCredits'))
+        pageP.click('#btnAuth')
+        pageP.wait_for_timeout(150)
+        pageP.evaluate('window.scrollTo(0,0)')
+        pageP.wait_for_timeout(150)
+        shot(pageP, '22-cloud-ai-1280.png')
+
+        # 402 → pricing modal
+        proxy_mode['v'] = '402'
+        pageP.click('#btnTranslate')
+        pageP.wait_for_timeout(700)
+        ok('cloud.402-pricing', pageP.locator('#priceActivate').count() == 1, pageP.inner_text('#toasts'))
+        ok('cloud.402-toast', 'credits' in pageP.inner_text('#toasts').lower(), pageP.inner_text('#toasts'))
+        pageP.keyboard.press('Escape')
+        pageP.wait_for_timeout(200)
+
+        # 401 → account modal
+        proxy_mode['v'] = '401'
+        pageP.click('#btnTranslate')
+        pageP.wait_for_timeout(700)
+        ok('cloud.401-auth', pageP.locator('#authEmail').count() == 1, pageP.inner_text('#toasts'))
+        pageP.keyboard.press('Escape')
+        pageP.wait_for_timeout(200)
+
+        # 429 → rate-limit toast, no modal
+        proxy_mode['v'] = '429'
+        pageP.click('#btnTranslate')
+        pageP.wait_for_timeout(600)
+        ok('cloud.429-toast', 'Too many requests' in pageP.inner_text('#toasts'), pageP.inner_text('#toasts'))
+        ok('cloud.429-no-modal', pageP.locator('.modal').count() == 0)
+        pageP.close(); ctxP.close()
+
+        # no PROXY_URL → the Cloud AI button stays hidden, Demo/API key untouched
+        ctxQ, pageQ = new_page(browser)
+        pageQ.goto(BASE, wait_until='networkidle')
+        pageQ.wait_for_timeout(200)
+        ok('cloud.hidden-without-url', not pageQ.is_visible('#engineSeg [data-engine="proxy"]'))
+        ok('cloud.engine-count-without-url', pageQ.locator('#engineSeg button:visible').count() == 2,
+           pageQ.locator('#engineSeg button:visible').count())
+        pageQ.click('.sample[data-sample="travel"]')
+        pageQ.wait_for_timeout(400)
+        translate_and_wait(pageQ)
+        ok('cloud.demo-still-works', pageQ.evaluate(
+            "CueLingo.state.doc.cues.filter(c => c.translations && c.translations.ko).length") == 12)
+        ok('cloud.demo-engine', pageQ.evaluate('CueLingo.state.engine') == 'demo')
+        pageQ.close(); ctxQ.close()
+
         browser.close()
     srv.shutdown()
 
